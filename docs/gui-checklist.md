@@ -15,3 +15,6 @@ Tick each item during the demo run.
 - [ ] Clicking a floor lets you choose a specific destination.
 - [ ] Clicking a floor lets you choose a random destination.
 - [ ] Random calls appear automatically.
+- [ ] Up and Down change the speed, between 0.5x and 20x.
+- [ ] Escape cancels the destination menu, and a second Escape quits.
+- [ ] Closing the window writes `results.csv`.

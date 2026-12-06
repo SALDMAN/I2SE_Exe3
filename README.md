@@ -4,7 +4,7 @@ Ex3, Introduction to Software Engineering, Ariel University.
 
 A real-time simulation of elevators in a multi-story building, written in Python. Calls arrive over time and each one is assigned to an elevator the moment it arrives. The objective is to minimise the passengers' total waiting time: the time from the call until arrival at the destination.
 
-**Status:** design stage. The documents are written; the code is not.
+**Status:** phase 1 simulation working (GUI, headless mode, round-robin allocator). Phase 2, the smarter algorithm, has not started.
 
 ## Documents
 
@@ -19,7 +19,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
 1. **Phase 1:** a working simulation with a deliberately simple algorithm. Calls go to the elevators in turn, and each elevator serves its queue in arrival order, one passenger at a time.
 2. **Phase 2 (later):** a smarter algorithm that plugs into the same simulation and lowers waiting time.
 
-## Planned features
+## Features
 
 - Building with several elevators, moving with acceleration and door timing
 - Random calls generated automatically (seeded), plus click-to-add calls in the GUI
@@ -29,15 +29,15 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
 No hardware is involved. There is no ESP32 part.
 
-## Planned technology
+## Technology
 
 | Part | Technology |
 | --- | --- |
 | Simulation | Python 3.11 or later |
-| GUI | pygame |
+| GUI | pygame-ce (the `pygame` package does not install on Python 3.14) |
 | Tests | pytest |
 
-## Planned repository layout
+## Repository layout
 
 ```
 config/simulation.json
@@ -58,9 +58,18 @@ id,call_time,src,dst,elevator_id,arrival_time,waiting_time
 
 ## Setup and run
 
-Instructions will be added with the first working version of the simulator.
+Needs Python 3.11 or later. On Windows use the `py` launcher.
 
-To run the tests: `py -m pytest`. Most are skipped until the code exists.
+```
+py -m pip install -r requirements.txt
+py -m elevator_sim                                   # GUI
+py -m elevator_sim --headless --duration-s 600 --out results.csv
+py -m pytest
+```
+
+Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N`, `--out PATH`.
+
+GUI controls: click a floor, then choose a destination or "Random" to add a call. Space pauses, Up and Down change the speed (0.5x to 20x), Escape cancels the menu or quits. On exit the remaining calls are served and the result CSV is written.
 
 ## Team
 
