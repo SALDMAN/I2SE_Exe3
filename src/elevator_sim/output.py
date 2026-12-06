@@ -1,0 +1,22 @@
+"""Result CSV: one row per served call."""
+from __future__ import annotations
+
+from .models import ServedCall
+
+HEADER = "id,call_time,src,dst,elevator_id,arrival_time,waiting_time"
+
+
+def _sec(ms: int) -> str:
+    return f"{ms / 1000:.1f}"
+
+
+def write_csv(served: list[ServedCall], path: str) -> None:
+    lines = [HEADER]
+    for s in sorted(served, key=lambda s: s.call.id):
+        c = s.call
+        lines.append(
+            f"{c.id},{_sec(c.time_ms)},{c.src},{c.dst},{s.elevator_id},"
+            f"{_sec(s.arrival_ms)},{_sec(s.waiting_ms)}"
+        )
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write("\n".join(lines) + "\n")

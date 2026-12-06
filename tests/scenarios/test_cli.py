@@ -1,0 +1,47 @@
+import json
+import time
+
+from elevator_sim.cli import main
+
+
+def test_headless_run_writes_csv(tmp_path):
+    out = tmp_path / "r.csv"
+    assert main(["--headless", "--duration-s", "600", "--out", str(out)]) == 0
+    lines = out.read_text().splitlines()
+    assert lines[0].startswith("id,call_time")
+    assert len(lines) >= 2
+
+
+def test_headless_same_seed_identical_bytes(tmp_path):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    for p in (a, b):
+        assert main(["--headless", "--duration-s", "600", "--seed", "7", "--out", str(p)]) == 0
+    assert a.read_bytes() == b.read_bytes()
+
+
+def test_bad_config_returns_2(tmp_path, capsys):
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({"building": {"floors": 1}}))
+    assert main(["--headless", "--config", str(cfg), "--out", str(tmp_path / "r.csv")]) == 2
+    assert "building.floors" in capsys.readouterr().err
+
+
+def test_unknown_allocator_returns_2(tmp_path, capsys):
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({"allocator": {"method": "nope"}}))
+    assert main(["--headless", "--config", str(cfg), "--out", str(tmp_path / "r.csv")]) == 2
+    assert "nope" in capsys.readouterr().err
+
+
+def test_zero_calls_run_writes_header_only(tmp_path):
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({"traffic": {"calls_per_minute": 0}}))
+    out = tmp_path / "r.csv"
+    assert main(["--headless", "--config", str(cfg), "--duration-s", "60", "--out", str(out)]) == 0
+    assert len(out.read_text().splitlines()) == 1
+
+
+def test_one_hour_headless_under_30_seconds(tmp_path):
+    start = time.perf_counter()
+    assert main(["--headless", "--out", str(tmp_path / "r.csv")]) == 0
+    assert time.perf_counter() - start < 30
