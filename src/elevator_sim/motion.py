@@ -1,0 +1,56 @@
+"""Travel and door timing for one elevator."""
+from __future__ import annotations
+
+import math
+
+from .config import SimulationConfig
+
+
+def _round_ms(seconds: float) -> int:
+    return math.floor(seconds * 1000 + 0.5)
+
+
+class MotionModel:
+    """Trapezoid speed profile; short trips never reach top speed."""
+
+    def __init__(self, cfg: SimulationConfig) -> None:
+        self._h = cfg.floor_height_m
+        self._v = cfg.max_speed_mps
+        self._a = cfg.acceleration_mps2
+        self._min_dwell = cfg.min_dwell_ms
+        self._transfer = cfg.transfer_ms
+
+    def _total_s(self, d: float) -> float:
+        if d <= 0:
+            return 0.0
+        if d <= self._v**2 / self._a:
+            return 2 * math.sqrt(d / self._a)
+        return 2 * self._v / self._a + (d - self._v**2 / self._a) / self._v
+
+    def travel_ms(self, floors: int) -> int:
+        return _round_ms(self._total_s(floors * self._h))
+
+    def dwell_ms(self, transfers: int) -> int:
+        return max(self._min_dwell, transfers * self._transfer)
+
+    def progress(self, floors: int, elapsed_ms: int) -> float:
+        """Floors covered after elapsed_ms of a trip of the given length."""
+        d = floors * self._h
+        total = self._total_s(d)
+        t = elapsed_ms / 1000
+        if t <= 0 or d <= 0:
+            return 0.0
+        if t >= total:
+            return float(floors)
+        a, v = self._a, self._v
+        if d <= v**2 / a:  # triangular
+            dist = 0.5 * a * t * t if t <= total / 2 else d - 0.5 * a * (total - t) ** 2
+        else:
+            t_ramp = v / a
+            if t <= t_ramp:
+                dist = 0.5 * a * t * t
+            elif t <= total - t_ramp:
+                dist = v * v / (2 * a) + v * (t - t_ramp)
+            else:
+                dist = d - 0.5 * a * (total - t) ** 2
+        return dist / self._h
