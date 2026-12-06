@@ -61,12 +61,17 @@ class Gui:
         """Buttons of the destination menu; empty when no floor is selected."""
         if self.picker.source is None:
             return []
+        dests = self.picker.destinations()
+        top = MENU_Y + 34
+        # Leave room for the Random/Cancel row, then use as many columns as the destinations need.
+        rows_fit = max(1, (HEIGHT - top - 40) // 36)
+        cols = max(4, -(-len(dests) // rows_fit))
+        cell = (WIDTH - PANEL_X - 8) // cols
         buttons: list[tuple[pygame.Rect, int | str]] = []
-        for i, dst in enumerate(self.picker.destinations()):
-            r = pygame.Rect(PANEL_X + (i % 4) * 58, MENU_Y + 34 + (i // 4) * 36, 52, 30)
+        for i, dst in enumerate(dests):
+            r = pygame.Rect(PANEL_X + (i % cols) * cell, top + (i // cols) * 36, cell - 6, 30)
             buttons.append((r, dst))
-        rows = (len(self.picker.destinations()) + 3) // 4
-        y = MENU_Y + 34 + rows * 36 + 4
+        y = top + -(-len(dests) // cols) * 36 + 4
         buttons.append((pygame.Rect(PANEL_X, y, 112, 30), "random"))
         buttons.append((pygame.Rect(PANEL_X + 120, y, 112, 30), "cancel"))
         return buttons

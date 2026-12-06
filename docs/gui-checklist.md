@@ -7,10 +7,9 @@ Tick each item during the demo run.
 - [ ] Queues show waiting passengers per floor.
 - [ ] Each passenger shows the assigned car.
 - [ ] Simulated time is displayed.
-- [ ] Mean, 95th percentile and maximum waiting time update live.
-- [ ] Start works.
+- [ ] Calls served, calls pending, and mean and maximum waiting time update live.
+- [ ] The simulation starts running on its own when the window opens.
 - [ ] Pause works.
-- [ ] Step advances one event.
 - [ ] Speed control changes the run speed.
 - [ ] Clicking a floor lets you choose a specific destination.
 - [ ] Clicking a floor lets you choose a random destination.

@@ -41,6 +41,7 @@ class SimulationEngine:
             raise ValueError(f"source and destination must differ, got {src}")
         if not (0 <= src < floors and 0 <= dst < floors):
             raise ValueError(f"floors must be within 0..{floors - 1}, got {src} -> {dst}")
+        self._sync()  # elevators must be current before the allocator looks at them
         call = Call(self._next_id, time_ms, src, dst)
         snapshots = self._building.snapshots()
         elevator_id = self._allocator.allocate(call, snapshots, self._now)
@@ -53,10 +54,14 @@ class SimulationEngine:
     def step(self) -> None:
         for time_ms, src, dst in self._generator.due(self._now):
             self._submit(time_ms, src, dst)
+        self._sync()
+        self._now += self.cfg.step_ms
+
+    def _sync(self) -> None:
+        """Advance the elevators to now and record any calls they finished."""
         for s in self._building.update(self._now):
             self._served.append(s)
             self.metrics.on_served(s)
-        self._now += self.cfg.step_ms
 
     def run_until(self, end_ms: int) -> None:
         while self._now < end_ms:

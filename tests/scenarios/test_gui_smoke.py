@@ -76,3 +76,18 @@ def test_speed_keys_are_clamped(tmp_path):
     for _ in range(100):
         gui.handle_event(down)
     assert gui.speed == 0.5
+
+
+def test_menu_fits_the_window_at_64_floors_and_8_elevators(tmp_path):
+    cfg = replace(CFG, floors=64, elevator_count=8)
+    gui = Gui(cfg, str(tmp_path / "r.csv"))
+    window = pygame.Rect(0, 0, 1000, 720)
+    for floor in (0, 31, 63):
+        click(gui, gui.floor_click_pos(floor))
+        buttons = gui.menu_buttons()
+        assert all(window.contains(r) for r, _ in buttons)
+        actions = [a for _, a in buttons]
+        assert "random" in actions and "cancel" in actions
+        assert sorted(a for a in actions if isinstance(a, int)) == [f for f in range(64) if f != floor]
+        gui.picker.cancel()
+    gui.run_frame(0.1)  # drawing at this size must not crash

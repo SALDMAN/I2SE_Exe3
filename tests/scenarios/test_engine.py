@@ -122,3 +122,25 @@ def test_engine_does_not_import_pygame():
         [sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": str(src)}, capture_output=True, text=True
     )
     assert r.returncode == 0, r.stderr
+
+
+class Spy(RoundRobinAllocator):
+    def __init__(self):
+        super().__init__()
+        self.states = []
+
+    def allocate(self, call, elevators, now_ms):
+        self.states.append([s.state for s in elevators])
+        return super().allocate(call, elevators, now_ms)
+
+
+def test_call_after_elevator_went_idle_between_steps_is_not_served_early():
+    """Regression: the allocator must see current state and no car may start before the call."""
+    spy = Spy()
+    e = engine(replace(CFG0, elevator_count=1), spy)
+    e.add_call(0, 1)
+    e.run_until(15_500)  # the car finished its door cycle at 15464, between steps
+    e.add_call(1, 0)
+    e.drain()
+    assert spy.states[-1] == ["idle"]
+    assert e.served()[1].waiting_ms == 11_464
