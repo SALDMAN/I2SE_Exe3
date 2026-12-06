@@ -1,0 +1,19 @@
+{
+  "seed": 42,
+  "building": { "floors": 16, "floor_height_m": 3.0 },
+  "elevators": {
+    "count": 4,
+    "max_speed_mps": 2.0,
+    "acceleration_mps2": 1.0,
+    "start_floor": 0
+  },
+  "doors": {
+    "open_s": 2.0,
+    "close_s": 2.0,
+    "min_dwell_s": 2.0,
+    "transfer_per_passenger_s": 1.0
+  },
+  "traffic": { "calls_per_minute": 4.0 },
+  "run": { "duration_s": 3600, "speed": 1.0 },
+  "allocator": { "method": "round_robin" }
+}
