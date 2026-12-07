@@ -7,7 +7,7 @@ import sys
 from dataclasses import replace
 
 from .allocation import create_allocator
-from .config import ConfigError, SimulationConfig, load_config
+from .config import ConfigError, SimulationConfig, check_passenger_count, load_config
 from .engine import SimulationEngine
 from .output import write_csv
 
@@ -19,6 +19,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="results.csv", help="result CSV path")
     p.add_argument("--duration-s", type=float, help="run length in seconds")
     p.add_argument("--seed", type=int, help="random seed")
+    p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 500)")
     return p
 
 
@@ -27,7 +28,11 @@ def run_headless(cfg: SimulationConfig, out_path: str) -> dict:
     engine.run_until(cfg.duration_ms)
     engine.drain()
     write_csv(engine.served(), out_path)
-    return engine.metrics.summary()
+    return {
+        **engine.metrics.summary(),
+        "passengers_finished": engine.passengers_finished,
+        "passenger_total": engine.passenger_total,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,12 +43,16 @@ def main(argv: list[str] | None = None) -> int:
             cfg = replace(cfg, duration_ms=math.floor(args.duration_s * 1000 + 0.5))
         if args.seed is not None:
             cfg = replace(cfg, seed=args.seed)
+        if args.passengers is not None:
+            check_passenger_count(args.passengers)
+            cfg = replace(cfg, passenger_count=args.passengers)
         create_allocator(cfg.allocator_method)  # fail early on an unknown method
         if args.headless:
             summary = run_headless(cfg, args.out)
             print(
                 f"served {summary['count']} calls, mean wait {summary['mean_ms'] / 1000:.1f} s, "
-                f"max wait {summary['max_ms'] / 1000:.1f} s -> {args.out}"
+                f"max wait {summary['max_ms'] / 1000:.1f} s, "
+                f"{summary['passengers_finished']}/{summary['passenger_total']} passengers -> {args.out}"
             )
         else:
             from .gui import run_gui  # imported here so headless never needs pygame

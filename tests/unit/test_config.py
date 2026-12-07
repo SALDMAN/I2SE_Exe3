@@ -18,7 +18,8 @@ def test_defaults():
     assert c.open_ms == 2000
     assert c.min_dwell_ms == 2000
     assert c.transfer_ms == 1000
-    assert c.duration_ms == 3_600_000
+    assert c.duration_ms == 300_000  # one day
+    assert c.calls_per_minute == 0.0  # random calls are off; passengers drive the run
     assert c.step_ms == 50
 
 

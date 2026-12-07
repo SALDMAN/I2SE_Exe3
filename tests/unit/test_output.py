@@ -1,17 +1,17 @@
 from elevator_sim.models import Call, ServedCall
 from elevator_sim.output import write_csv
 
-HEADER = "id,call_time,src,dst,elevator_id,arrival_time,waiting_time\n"
+HEADER = "id,call_time,src,dst,elevator_id,arrival_time,waiting_time,passenger_id,leg\n"
 
 
-def sc(i, t=0, arrival=17500):
-    return ServedCall(Call(i, t, 0, 5), 0, arrival, arrival - t)
+def sc(i, t=0, arrival=17500, pid=-1, leg=0):
+    return ServedCall(Call(i, t, 0, 5, pid, leg), 0, arrival, arrival - t)
 
 
 def test_csv_exact_text(tmp_path):
     p = tmp_path / "r.csv"
-    write_csv([sc(0)], str(p))
-    assert p.read_bytes().decode() == HEADER + "0,0.0,0,5,0,17.5,17.5\n"
+    write_csv([sc(0, pid=3, leg=1)], str(p))
+    assert p.read_bytes().decode() == HEADER + "0,0.0,0,5,0,17.5,17.5,3,1\n"
 
 
 def test_csv_empty_is_header_only(tmp_path):
@@ -25,4 +25,4 @@ def test_csv_ordered_by_id(tmp_path):
     write_csv([sc(2, 1000, 20000), sc(0), sc(1, 500, 18000)], str(p))
     rows = p.read_text().splitlines()[1:]
     assert [r.split(",")[0] for r in rows] == ["0", "1", "2"]
-    assert rows[1] == "1,0.5,0,5,0,18.0,17.5"
+    assert rows[1] == "1,0.5,0,5,0,18.0,17.5,-1,0"

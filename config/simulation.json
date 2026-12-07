@@ -14,7 +14,7 @@
     "min_dwell_s": 2.0,
     "transfer_per_passenger_s": 1.0
   },
-  "traffic": { "calls_per_minute": 4.0 },
+  "traffic": { "calls_per_minute": 0.0 },
   "passengers": {
     "count": 50,
     "min_moves": 2,
@@ -23,6 +23,6 @@
     "max_delay_s": 60,
     "max_start_delay_s": 10
   },
-  "run": { "duration_s": 3600, "speed": 1.0 },
+  "run": { "duration_s": 300, "speed": 1.0 },
   "allocator": { "method": "round_robin" }
 }

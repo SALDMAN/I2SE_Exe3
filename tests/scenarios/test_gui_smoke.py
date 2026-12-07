@@ -11,7 +11,7 @@ from dataclasses import replace  # noqa: E402
 from elevator_sim.config import default_config  # noqa: E402
 from elevator_sim.gui import Gui, run_gui  # noqa: E402
 
-CFG = replace(default_config(), calls_per_minute=0.0)
+CFG = replace(default_config(), calls_per_minute=0.0, passenger_count=0)
 
 
 def click(gui, pos):

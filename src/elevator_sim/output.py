@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .models import ServedCall
 
-HEADER = "id,call_time,src,dst,elevator_id,arrival_time,waiting_time"
+HEADER = "id,call_time,src,dst,elevator_id,arrival_time,waiting_time,passenger_id,leg"
 
 
 def _sec(ms: int) -> str:
@@ -16,7 +16,7 @@ def write_csv(served: list[ServedCall], path: str) -> None:
         c = s.call
         lines.append(
             f"{c.id},{_sec(c.time_ms)},{c.src},{c.dst},{s.elevator_id},"
-            f"{_sec(s.arrival_ms)},{_sec(s.waiting_ms)}"
+            f"{_sec(s.arrival_ms)},{_sec(s.waiting_ms)},{c.passenger_id},{c.leg}"
         )
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write("\n".join(lines) + "\n")

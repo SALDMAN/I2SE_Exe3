@@ -35,13 +35,15 @@ def test_unknown_allocator_returns_2(tmp_path, capsys):
 
 def test_zero_calls_run_writes_header_only(tmp_path):
     cfg = tmp_path / "c.json"
-    cfg.write_text(json.dumps({"traffic": {"calls_per_minute": 0}}))
+    cfg.write_text(json.dumps({"traffic": {"calls_per_minute": 0}, "passengers": {"count": 0}}))
     out = tmp_path / "r.csv"
     assert main(["--headless", "--config", str(cfg), "--duration-s", "60", "--out", str(out)]) == 0
     assert len(out.read_text().splitlines()) == 1
 
 
 def test_one_hour_headless_under_30_seconds(tmp_path):
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({"traffic": {"calls_per_minute": 4}}))
     start = time.perf_counter()
-    assert main(["--headless", "--out", str(tmp_path / "r.csv")]) == 0
+    assert main(["--headless", "--config", str(cfg), "--duration-s", "3600", "--out", str(tmp_path / "r.csv")]) == 0
     assert time.perf_counter() - start < 30

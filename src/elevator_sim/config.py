@@ -42,8 +42,13 @@ def default_config() -> SimulationConfig:
         seed=42, floors=16, floor_height_m=3.0, elevator_count=4,
         max_speed_mps=2.0, acceleration_mps2=1.0, start_floor=0,
         open_ms=2000, close_ms=2000, min_dwell_ms=2000, transfer_ms=1000,
-        calls_per_minute=4.0, duration_ms=3_600_000, speed=1.0,
+        calls_per_minute=0.0, duration_ms=300_000, speed=1.0,
     )
+
+
+def check_passenger_count(count: int) -> None:
+    if count != 0 and not 10 <= count <= 500:
+        raise ConfigError(f"passengers.count: must be 0 or between 10 and 500, got {count!r}")
 
 
 def _to_ms(seconds: float) -> int:
@@ -132,10 +137,7 @@ def load_config(path: str | None) -> SimulationConfig:
             _check(name, subval, kind, minimum)
             changes[field] = convert(subval) if convert else subval
     cfg = replace(cfg, **changes)
-    if cfg.passenger_count != 0 and not 10 <= cfg.passenger_count <= 500:
-        raise ConfigError(
-            f"passengers.count: must be 0 or between 10 and 500, got {cfg.passenger_count!r}"
-        )
+    check_passenger_count(cfg.passenger_count)
     if cfg.max_moves < cfg.min_moves:
         raise ConfigError(
             f"passengers.max_moves: must be at least passengers.min_moves "

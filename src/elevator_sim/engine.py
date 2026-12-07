@@ -8,6 +8,7 @@ from .generator import CallGenerator
 from .metrics import MetricsCollector
 from .models import Call, ElevatorSnapshot, ServedCall
 from .motion import MotionModel
+from .schedule import Passenger, Population, generate_passengers
 
 _DRAIN_LIMIT_MS = 24 * 3600 * 1000
 
@@ -18,31 +19,53 @@ class SimulationEngine:
         cfg: SimulationConfig,
         allocator: Allocator,
         generator: CallGenerator | None = None,
+        passengers: list[Passenger] | None = None,
     ) -> None:
         self.cfg = cfg
         self._allocator = allocator
         self._generator = generator if generator is not None else CallGenerator(cfg)
         self._building = Building(cfg, MotionModel(cfg))
+        self._population = Population(
+            passengers if passengers is not None else generate_passengers(cfg)
+        )
         self.metrics = MetricsCollector()
         self._now = 0
         self._next_id = 0
+        # Clicked and randomly generated calls are one-off passengers numbered after the scheduled ones.
+        self._next_extra_pid = self._population.total
         self._served: list[ServedCall] = []
 
     @property
     def now_ms(self) -> int:
         return self._now
 
+    @property
+    def passenger_total(self) -> int:
+        return self._population.total
+
+    @property
+    def passengers_finished(self) -> int:
+        return self._population.finished_count
+
+    def waiting_by_floor(self) -> dict[int, int]:
+        return self._building.waiting_counts()
+
     def add_call(self, src: int, dst: int) -> Call:
         return self._submit(self._now, src, dst)
 
-    def _submit(self, time_ms: int, src: int, dst: int) -> Call:
+    def _submit(
+        self, time_ms: int, src: int, dst: int, passenger_id: int | None = None, leg: int = 0
+    ) -> Call:
         floors = self.cfg.floors
         if src == dst:
             raise ValueError(f"source and destination must differ, got {src}")
         if not (0 <= src < floors and 0 <= dst < floors):
             raise ValueError(f"floors must be within 0..{floors - 1}, got {src} -> {dst}")
         self._sync()  # elevators must be current before the allocator looks at them
-        call = Call(self._next_id, time_ms, src, dst)
+        if passenger_id is None:
+            passenger_id = self._next_extra_pid
+            self._next_extra_pid += 1
+        call = Call(self._next_id, time_ms, src, dst, passenger_id, leg)
         snapshots = self._building.snapshots()
         elevator_id = self._allocator.allocate(call, snapshots, self._now)
         if elevator_id not in {s.id for s in snapshots}:
@@ -52,8 +75,11 @@ class SimulationEngine:
         return call
 
     def step(self) -> None:
-        for time_ms, src, dst in self._generator.due(self._now):
-            self._submit(time_ms, src, dst)
+        self._sync()  # arrivals up to now decide which passenger moves are due
+        due = [(t, 0, -1, -1, src, dst) for t, src, dst in self._generator.due(self._now)]
+        due += [(t, 1, pid, leg, src, dst) for t, pid, leg, src, dst in self._population.due(self._now)]
+        for time_ms, source, pid, leg, src, dst in sorted(due):
+            self._submit(time_ms, src, dst, pid if source == 1 else None, max(leg, 0))
         self._sync()
         self._now += self.cfg.step_ms
 
@@ -62,6 +88,7 @@ class SimulationEngine:
         for s in self._building.update(self._now):
             self._served.append(s)
             self.metrics.on_served(s)
+            self._population.on_arrived(s.call.passenger_id, s.call.leg, s.arrival_ms)
 
     def run_until(self, end_ms: int) -> None:
         while self._now < end_ms:
@@ -70,7 +97,7 @@ class SimulationEngine:
     def drain(self) -> None:
         self._generator.stop()
         start = self._now
-        while not self._building.all_idle():
+        while not (self._building.all_idle() and self._population.all_finished()):
             self.step()
             if self._now - start > _DRAIN_LIMIT_MS:
                 raise RuntimeError("drain did not finish within 24 simulated hours")
