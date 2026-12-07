@@ -19,10 +19,10 @@
     "count": 50,
     "min_moves": 2,
     "max_moves": 6,
-    "min_delay_s": 5,
-    "max_delay_s": 60,
+    "min_delay_s": 60,
+    "max_delay_s": 600,
     "max_start_delay_s": 10
   },
-  "run": { "duration_s": 300, "speed": 1.0 },
+  "run": { "duration_s": 3600, "speed": 1.0 },
   "allocator": { "method": "round_robin" }
 }

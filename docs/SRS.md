@@ -23,7 +23,7 @@ Out of scope: any hardware (no ESP32, firmware, WiFi or Bluetooth), a web versio
 | --- | --- |
 | Passenger | A person with a schedule. Passengers are numbered from 0. |
 | Schedule | `move, delay, move, delay, ..., move`. It starts and ends at floor 0. A delay starts only when the previous move has finished, and a move starts only when the previous delay has finished. |
-| Day | The simulated time of one run: 5 minutes by default (`run.duration_s`). Every schedule starts at the start of the day. |
+| Day | The simulated time of one run: 1 hour by default (`run.duration_s`). Every schedule starts at the start of the day. |
 | Call | One move of a passenger: call time, source floor and destination floor. The destination is known at call time. |
 | Rider | A passenger inside an elevator. |
 | Waiting time | Arrival time at the destination (doors finish opening there) minus the call time. This is the assignment's "time between calling and getting to the destination". |
@@ -58,7 +58,7 @@ Priority: Must is needed for acceptance in phase 1. Could is planned for phase 2
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-01 | Load all parameters from defaults in code, optionally overridden by a JSON file. Reject invalid values with a message that names the field. | Must |
-| FR-02 | Generate passenger schedules from a seed: 10 to 500 passengers (or 0 for none), 2 to 6 moves each, starting and ending at floor 0, with a first-move delay of 0 to 10 s and later delays of 5 to 60 s. The same seed and config give the same schedules. Consecutive floors differ. | Must |
+| FR-02 | Generate passenger schedules from a seed: 10 to 500 passengers (or 0 for none), 2 to 6 moves each, starting and ending at floor 0, with a first-move delay of 0 to 10 s and later delays of 1 to 10 minutes. The same seed and config give the same schedules. Consecutive floors differ. | Must |
 | FR-03 | Let the user add a call by clicking a floor in the GUI. The user chooses the destination: a specific floor or a random one. | Must |
 | FR-04 | Simulate a multi-floor building with several elevators, including movement with acceleration, doors, boarding and leaving. | Must |
 | FR-05 | Run in real time: the simulation clock follows the wall clock multiplied by a speed setting (default 1x). | Must |
@@ -105,11 +105,11 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
     "count": 50,
     "min_moves": 2,
     "max_moves": 6,
-    "min_delay_s": 5,
-    "max_delay_s": 60,
+    "min_delay_s": 60,
+    "max_delay_s": 600,
     "max_start_delay_s": 10
   },
-  "run": { "duration_s": 300, "speed": 1.0 },
+  "run": { "duration_s": 3600, "speed": 1.0 },
   "allocator": { "method": "round_robin" }
 }
 ```
@@ -195,5 +195,5 @@ Expected CSV rows:
 
 - One call is one passenger making one move.
 - Passengers do not interact apart from sharing elevators.
-- With the defaults (4 elevators, 16 floors), hundreds of passengers in a 5-minute day overload the building, so queues grow and waiting times become very long. The results at high passenger counts show the baseline under stress. They are not normal behaviour.
+- With the defaults (4 elevators, 16 floors), the default hour-long day with 50 passengers is lightly loaded, because passengers spend most of the day resting between moves. The load rises with the passenger count and falls with longer delays; a very short day, or hundreds of passengers, can overload the building, so queues grow and waiting times become very long. Such runs show the baseline under stress. They are not normal behaviour.
 - No elevator failures or emergency modes are modelled.

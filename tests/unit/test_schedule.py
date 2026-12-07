@@ -27,6 +27,13 @@ def test_schedules_are_valid(seed):
     assert [p.id for p in people] == list(range(200))
 
 
+def test_every_default_schedule_fits_in_the_default_day():
+    c = default_config()
+    for p in generate_passengers(replace(c, passenger_count=500)):
+        # delays alone leave at least 5 minutes of the hour for travelling and waiting
+        assert sum(p.delays_ms) <= c.duration_ms - 300_000
+
+
 def test_same_seed_same_schedules():
     assert generate_passengers(cfg(seed=7)) == generate_passengers(cfg(seed=7))
 

@@ -22,7 +22,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
 ## Features
 
 - Building with several elevators, moving with acceleration and door timing
-- 10 to 500 passengers with seeded random schedules over a 5-minute day, plus click-to-add calls in the GUI
+- 10 to 500 passengers with seeded random schedules over a one-hour day, plus click-to-add calls in the GUI
 - Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
 - Pluggable allocation algorithm behind one interface
 - pygame GUI showing waiting passengers (purple), resting passengers (blue), a passenger total per floor, riders and live waiting-time numbers
@@ -68,7 +68,7 @@ py -m elevator_sim --headless --duration-s 600 --out results.csv
 py -m pytest
 ```
 
-Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 300 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH`. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
+Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH`. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
 
 With the default 4 elevators and 16 floors, a few hundred passengers overload the building and waiting times get very long. That is expected; it is the baseline under stress.
 

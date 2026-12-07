@@ -32,8 +32,8 @@ class SimulationConfig:
     passenger_count: int = 50
     min_moves: int = 2
     max_moves: int = 6
-    min_delay_ms: int = 5000
-    max_delay_ms: int = 60000
+    min_delay_ms: int = 60_000
+    max_delay_ms: int = 600_000
     max_start_delay_ms: int = 10000
 
 
@@ -42,7 +42,7 @@ def default_config() -> SimulationConfig:
         seed=42, floors=16, floor_height_m=3.0, elevator_count=4,
         max_speed_mps=2.0, acceleration_mps2=1.0, start_floor=0,
         open_ms=2000, close_ms=2000, min_dwell_ms=2000, transfer_ms=1000,
-        calls_per_minute=0.0, duration_ms=300_000, speed=1.0,
+        calls_per_minute=0.0, duration_ms=3_600_000, speed=1.0,
     )
 
 

@@ -100,14 +100,15 @@ class SimulationEngine:
     def drain(self) -> None:
         """Run until every call is served and every schedule is finished.
 
-        A heavy run may take many simulated hours, so only a stall is an error: no call served
-        for _DRAIN_LIMIT_MS of simulated time while work remains.
+        A heavy run may take many simulated hours, so only a stall is an error: calls are
+        pending but none has been served for _DRAIN_LIMIT_MS of simulated time.
         """
         self._generator.stop()
         last_count, last_progress = len(self._served), self._now
         while not (self._building.all_idle() and self._population.all_finished()):
             self.step()
-            if len(self._served) != last_count:
+            if len(self._served) != last_count or self.pending_count() == 0:
+                # progress: a call was served, or nothing is pending (passengers are just resting)
                 last_count, last_progress = len(self._served), self._now
             elif self._now - last_progress > _DRAIN_LIMIT_MS:
                 raise RuntimeError(

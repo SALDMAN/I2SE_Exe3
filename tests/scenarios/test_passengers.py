@@ -157,7 +157,7 @@ def test_stalled_drain_raises(monkeypatch):
 def test_cli_reports_a_stalled_drain_and_keeps_the_csv(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 1000)
     out = tmp_path / "r.csv"
-    assert main(["--headless", "--passengers", "10", "--out", str(out)]) == 1
+    assert main(["--headless", "--passengers", "10", "--duration-s", "20", "--out", str(out)]) == 1
     assert "no progress" in capsys.readouterr().err
     assert out.read_text().startswith("id,call_time")
 
@@ -214,3 +214,11 @@ def test_finished_passengers_rest_in_the_lobby():
     e = engine(passenger_count=20)
     e.drain()
     assert e.resting_by_floor() == {0: 20}
+
+
+def test_resting_passengers_are_not_a_stall(monkeypatch):
+    monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 100_000)
+    people = [Passenger(0, (0, 5, 0), (0, 5_000_000))]  # rests 83 minutes, far beyond the limit
+    e = engine(people)
+    e.drain()
+    assert e.passengers_finished == 1

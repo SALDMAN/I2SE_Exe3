@@ -18,7 +18,7 @@ def test_defaults():
     assert c.open_ms == 2000
     assert c.min_dwell_ms == 2000
     assert c.transfer_ms == 1000
-    assert c.duration_ms == 300_000  # one day
+    assert c.duration_ms == 3_600_000  # one day is one hour
     assert c.calls_per_minute == 0.0  # random calls are off; passengers drive the run
     assert c.step_ms == 50
 
@@ -69,7 +69,7 @@ def test_passenger_defaults():
     c = default_config()
     assert (c.elevator_capacity, c.passenger_count) == (5, 50)
     assert (c.min_moves, c.max_moves) == (2, 6)
-    assert (c.min_delay_ms, c.max_delay_ms, c.max_start_delay_ms) == (5000, 60000, 10000)
+    assert (c.min_delay_ms, c.max_delay_ms, c.max_start_delay_ms) == (60_000, 600_000, 10_000)
 
 
 @pytest.mark.parametrize("count", [0, 10, 500])
