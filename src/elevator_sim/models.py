@@ -27,8 +27,9 @@ class ElevatorSnapshot:
     id: int
     floor: int
     position: float  # fractional floors
-    state: str  # idle | to_pickup | boarding | to_destination | arriving
+    state: str  # idle | moving | doors
     doors_open: bool
-    carrying: bool
-    current: Call | None
-    queue: tuple[Call, ...]
+    direction: int  # +1 up, -1 down, 0 if it has never moved
+    capacity: int
+    riders: tuple[Call, ...]
+    queue: tuple[Call, ...]  # assigned calls still waiting on a floor

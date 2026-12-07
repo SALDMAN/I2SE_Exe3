@@ -7,7 +7,7 @@ from elevator_sim.models import Call, ElevatorSnapshot
 
 def snaps(ids):
     return [
-        ElevatorSnapshot(i, 0, 0.0, "idle", False, False, None, ()) for i in ids
+        ElevatorSnapshot(i, 0, 0.0, "idle", False, 0, 5, (), ()) for i in ids
     ]
 
 

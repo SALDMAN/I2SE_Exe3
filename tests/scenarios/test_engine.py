@@ -11,7 +11,7 @@ from elevator_sim.allocation.round_robin import RoundRobinAllocator
 from elevator_sim.config import default_config
 from elevator_sim.engine import SimulationEngine
 
-CFG0 = replace(default_config(), calls_per_minute=0.0)
+CFG0 = replace(default_config(), calls_per_minute=0.0, passenger_count=0)
 
 
 def engine(cfg=CFG0, allocator=None):
@@ -29,12 +29,25 @@ def test_hand_scenario_end_to_end():
     assert e.metrics.summary() == {"count": 1, "mean_ms": 17500, "max_ms": 17500}
 
 
+class Recorder(RoundRobinAllocator):
+    def __init__(self):
+        super().__init__()
+        self.chosen = []
+
+    def allocate(self, call, elevators, now_ms):
+        eid = super().allocate(call, elevators, now_ms)
+        self.chosen.append(eid)
+        return eid
+
+
 def test_round_robin_assignment():
-    e = engine()
+    rec = Recorder()
+    e = engine(allocator=rec)
     for _ in range(5):
         e.add_call(0, 5)
     e.drain()
-    assert [s.elevator_id for s in e.served()] == [0, 1, 2, 3, 0]
+    assert rec.chosen == [0, 1, 2, 3, 0]
+    assert len(e.served()) == 5
 
 
 def test_add_call_uses_current_time_and_counts_ids():

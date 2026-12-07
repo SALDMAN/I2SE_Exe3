@@ -1,47 +1,72 @@
-"""One elevator: serves its own queue first-in-first-out, one passenger at a time."""
+"""One elevator: carries several riders along a path, picking up and dropping off on the way."""
 from __future__ import annotations
 
 from collections import deque
 
 from .config import SimulationConfig
+from .floors import Floors
 from .models import Call, ElevatorSnapshot, ServedCall
 from .motion import MotionModel
 
-# Event names fired when a phase ends.
-_BOARDED, _ARRIVED, _DONE = "boarded", "arrived", "done"
+# A phase is (state, duration_ms, doors_open, from_floor, to_floor, event_on_end).
+_ARRIVED, _OPENED, _CLOSED = "arrived", "opened", "closed"
+
+
+def _sign(x: int) -> int:
+    return (x > 0) - (x < 0)
 
 
 class Elevator:
-    def __init__(self, elevator_id: int, cfg: SimulationConfig, motion: MotionModel) -> None:
+    def __init__(
+        self, elevator_id: int, cfg: SimulationConfig, motion: MotionModel, floors: Floors
+    ) -> None:
         self.id = elevator_id
         self._cfg = cfg
         self._motion = motion
+        self._floors = floors
+        self._capacity = cfg.elevator_capacity
         self._floor = cfg.start_floor
-        self._queue: deque[Call] = deque()
-        self._current: Call | None = None
-        self._carrying = False
-        # Plan of the current call: (state, duration_ms, doors_open, event, from_floor, to_floor)
-        self._plan: deque[tuple] = deque()
+        self._direction = 0
+        self._riders: list[Call] = []
+        self._assigned: list[Call] = []  # assigned to this elevator and still waiting
         self._phase: tuple | None = None
+        self._plan: deque[tuple] = deque()  # phases queued behind the current one
         self._phase_start = 0
         self._now = 0
 
+    # -- public ----------------------------------------------------------
     def is_idle(self) -> bool:
         return self._phase is None
 
     def assign(self, call: Call, now_ms: int) -> None:
+        self._floors.add(call)
+        self._assigned.append(call)
         self._now = max(self._now, now_ms)
-        self._queue.append(call)
         if self._phase is None:
-            self._start_next(now_ms)
+            self._at_floor(now_ms)
+
+    def next_event_ms(self) -> int | None:
+        if self._phase is None:
+            return None
+        return self._phase_start + self._phase[1]
+
+    def advance(self) -> list[ServedCall]:
+        """Finish the current phase at its end time and start whatever comes next."""
+        _, duration, _, _, to_floor, event = self._phase
+        end = self._phase_start + duration
+        self._floor = to_floor
+        served = self._open_done(end) if event == _OPENED else []
+        if self._plan:
+            self._phase = self._plan.popleft()
+            self._phase_start = end
+        else:
+            self._at_floor(end)
+        return served
 
     def update(self, now_ms: int) -> list[ServedCall]:
         served: list[ServedCall] = []
-        while self._phase is not None:
-            end = self._phase_start + self._phase[1]
-            if end > now_ms:
-                break
-            self._finish_phase(end, served)
+        while self._phase is not None and self._phase_start + self._phase[1] <= now_ms:
+            served += self.advance()
         self._now = now_ms
         return served
 
@@ -49,62 +74,83 @@ class Elevator:
         position = float(self._floor)
         state, doors = "idle", False
         if self._phase is not None:
-            state, duration, doors, _, src, dst = self._phase
+            state, _, doors, src, dst, _ = self._phase
             if src != dst:
                 covered = self._motion.progress(abs(dst - src), self._now - self._phase_start)
-                position = src + covered * (1 if dst > src else -1)
+                position = src + covered * _sign(dst - src)
+        self._prune()
         return ElevatorSnapshot(
             id=self.id, floor=self._floor, position=position, state=state,
-            doors_open=doors, carrying=self._carrying, current=self._current,
-            queue=tuple(self._queue),
+            doors_open=doors, direction=self._direction, capacity=self._capacity,
+            riders=tuple(self._riders), queue=tuple(self._assigned),
         )
 
-    # -- internals -------------------------------------------------------
-    def _start_next(self, at_ms: int) -> None:
-        if not self._queue:
-            self._phase = None
-            self._current = None
-            return
-        call = self._queue.popleft()
-        self._current = call
-        c, m = self._cfg, self._motion
+    # -- decisions -------------------------------------------------------
+    def _prune(self) -> None:
+        self._assigned = [c for c in self._assigned if self._floors.is_waiting(c)]
+
+    def _stop_direction(self, f: int) -> int:
+        """Direction to board in at floor f; with an empty car, follow the earliest assigned call here."""
+        if not self._riders:
+            mine = sorted((c for c in self._assigned if c.src == f), key=lambda c: (c.time_ms, c.id))
+            if mine:
+                self._direction = _sign(mine[0].dst - mine[0].src)
+        return self._direction
+
+    def _boardable(self, f: int, d: int) -> list[Call]:
+        slots = self._capacity - sum(1 for r in self._riders if r.dst != f)
+        if slots <= 0 or d == 0:
+            return []
+        return [c for c in self._floors.waiting_at(f) if _sign(c.dst - c.src) == d][:slots]
+
+    def _next_target(self) -> int | None:
         f = self._floor
-        plan: list[tuple] = []
-        if call.src != f:
-            plan.append(("to_pickup", m.travel_ms(abs(call.src - f)), False, None, f, call.src))
-        s = call.src
-        plan += [
-            ("boarding", c.open_ms, True, None, s, s),
-            ("boarding", m.dwell_ms(1), True, _BOARDED, s, s),
-            ("boarding", c.close_ms, True, None, s, s),
-        ]
-        if call.dst != s:
-            plan.append(("to_destination", m.travel_ms(abs(call.dst - s)), False, None, s, call.dst))
-        d = call.dst
-        plan += [
-            ("arriving", c.open_ms, True, _ARRIVED, d, d),
-            ("arriving", m.dwell_ms(1), True, None, d, d),
-            ("arriving", c.close_ms, True, _DONE, d, d),
-        ]
-        self._plan = deque(plan)
-        self._begin_phase(at_ms)
+        targets = {r.dst for r in self._riders}
+        if len(self._riders) < self._capacity:
+            targets |= {c.src for c in self._assigned}
+        targets.discard(f)
+        if not targets:
+            return None
+        ahead = [t for t in targets if (t - f) * self._direction > 0]
+        if ahead:
+            return min(ahead, key=lambda t: abs(t - f))
+        target = min(targets, key=lambda t: (abs(t - f), t))
+        self._direction = _sign(target - f)
+        return target
 
-    def _begin_phase(self, at_ms: int) -> None:
-        self._phase = self._plan.popleft()
-        self._phase_start = at_ms
-
-    def _finish_phase(self, end_ms: int, served: list[ServedCall]) -> None:
-        _, _, _, event, _, to_floor = self._phase
-        self._floor = to_floor
-        if event == _BOARDED:
-            self._carrying = True
-        elif event == _ARRIVED:
-            self._carrying = False
-            call = self._current
-            served.append(ServedCall(call, self.id, end_ms, end_ms - call.time_ms))
-        if self._plan:
-            self._begin_phase(end_ms)
-        else:
+    # -- phases ----------------------------------------------------------
+    def _at_floor(self, at: int) -> None:
+        """Settled on a floor with doors closed: open for a stop here, or head for the next one."""
+        self._prune()
+        f = self._floor
+        d = self._stop_direction(f)
+        if any(r.dst == f for r in self._riders) or self._boardable(f, d):
+            self._phase = ("doors", self._cfg.open_ms, True, f, f, _OPENED)
+            self._phase_start = at
+            return
+        target = self._next_target()
+        if target is None:
             self._phase = None
-            self._current = None
-            self._start_next(end_ms)
+            return
+        duration = self._motion.travel_ms(abs(target - f))
+        self._phase = ("moving", duration, False, f, target, _ARRIVED)
+        self._phase_start = at
+
+    def _open_done(self, t: int) -> list[ServedCall]:
+        """Doors finished opening at t: riders get out, then waiting passengers board."""
+        f = self._floor
+        out = [r for r in self._riders if r.dst == f]
+        self._riders = [r for r in self._riders if r.dst != f]
+        served = [ServedCall(c, self.id, t, t - c.time_ms) for c in out]
+        self._prune()
+        boarders = self._boardable(f, self._stop_direction(f))
+        for c in boarders:
+            self._floors.take(c)
+            self._riders.append(c)
+        self._prune()
+        moved = len(out) + len(boarders)
+        c = self._cfg
+        if moved > 0:
+            self._plan.append(("doors", self._motion.dwell_ms(moved), True, f, f, None))
+        self._plan.append(("doors", c.close_ms, True, f, f, _CLOSED))
+        return served

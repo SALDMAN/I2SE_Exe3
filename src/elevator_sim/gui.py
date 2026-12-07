@@ -138,10 +138,7 @@ class Gui:
         snaps = self.engine.snapshots()
         waiting: dict[int, list[str]] = {}
         for s in snaps:
-            calls = list(s.queue)
-            if s.current is not None and s.state in ("to_pickup", "boarding") and not s.carrying:
-                calls.insert(0, s.current)
-            for c in calls:
+            for c in s.queue:
                 waiting.setdefault(c.src, []).append(f"to {c.dst} (E{s.id})")
         for f, items in waiting.items():
             y = TOP + floor_row_top(f, cfg.floors, AREA_H)
@@ -151,7 +148,7 @@ class Gui:
         for s in snaps:
             x = LABEL_W + s.id * self._col_w
             top = TOP + (cfg.floors - 1 - s.position) * row
-            color = CAR_OPEN if s.doors_open else (CAR_CARRY if s.carrying else CAR_CLOSED)
+            color = CAR_OPEN if s.doors_open else (CAR_CARRY if s.riders else CAR_CLOSED)
             pygame.draw.rect(self.screen, color, (x + 3, top + 2, self._col_w - 6, row - 4), border_radius=4)
             self._text(f"E{s.id}", (x + 6, top + row // 2 - 7), BG, small=True)
         self._draw_panel()
