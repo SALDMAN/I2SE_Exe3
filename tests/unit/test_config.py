@@ -64,6 +64,35 @@ def test_zero_calls_per_minute_is_allowed(tmp_path):
     assert c.calls_per_minute == 0
 
 
+def test_passenger_defaults():
+    c = default_config()
+    assert (c.elevator_capacity, c.passenger_count) == (5, 50)
+    assert (c.min_moves, c.max_moves) == (2, 6)
+    assert (c.min_delay_ms, c.max_delay_ms, c.max_start_delay_ms) == (5000, 60000, 10000)
+
+
+@pytest.mark.parametrize("count", [0, 10, 500])
+def test_passenger_count_allowed_values(tmp_path, count):
+    assert load_config(write(tmp_path, {"passengers": {"count": count}})).passenger_count == count
+
+
+@pytest.mark.parametrize(
+    "data,field",
+    [
+        ({"passengers": {"count": 5}}, "passengers.count"),
+        ({"passengers": {"count": 501}}, "passengers.count"),
+        ({"elevators": {"capacity": 0}}, "elevators.capacity"),
+        ({"passengers": {"min_moves": 4, "max_moves": 3}}, "passengers.max_moves"),
+        ({"passengers": {"min_delay_s": 30, "max_delay_s": 10}}, "passengers.max_delay_s"),
+        ({"passengers": {"colour": 1}}, "passengers.colour"),
+    ],
+)
+def test_passenger_errors_name_the_field(tmp_path, data, field):
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, data))
+    assert field in str(e.value)
+
+
 def test_invalid_json_text_raises_config_error(tmp_path):
     with pytest.raises(ConfigError):
         load_config(write(tmp_path, "{not json"))

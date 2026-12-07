@@ -5,7 +5,8 @@
     "count": 4,
     "max_speed_mps": 2.0,
     "acceleration_mps2": 1.0,
-    "start_floor": 0
+    "start_floor": 0,
+    "capacity": 5
   },
   "doors": {
     "open_s": 2.0,
@@ -14,6 +15,14 @@
     "transfer_per_passenger_s": 1.0
   },
   "traffic": { "calls_per_minute": 4.0 },
+  "passengers": {
+    "count": 50,
+    "min_moves": 2,
+    "max_moves": 6,
+    "min_delay_s": 5,
+    "max_delay_s": 60,
+    "max_start_delay_s": 10
+  },
   "run": { "duration_s": 3600, "speed": 1.0 },
   "allocator": { "method": "round_robin" }
 }

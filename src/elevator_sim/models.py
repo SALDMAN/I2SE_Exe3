@@ -10,6 +10,8 @@ class Call:
     time_ms: int
     src: int
     dst: int
+    passenger_id: int = -1
+    leg: int = 0
 
 
 @dataclass(frozen=True)

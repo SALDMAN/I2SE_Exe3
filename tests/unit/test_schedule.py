@@ -1,0 +1,65 @@
+from dataclasses import replace
+
+import pytest
+
+from elevator_sim.config import default_config
+from elevator_sim.schedule import Passenger, Population, generate_passengers
+
+
+def cfg(**kw):
+    return replace(default_config(), **kw)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
+def test_schedules_are_valid(seed):
+    c = cfg(seed=seed, passenger_count=200)
+    people = generate_passengers(c)
+    assert len(people) == 200
+    for p in people:
+        assert p.floors[0] == 0 and p.floors[-1] == 0
+        assert all(a != b for a, b in zip(p.floors, p.floors[1:]))
+        assert all(0 <= f < c.floors for f in p.floors)
+        moves = len(p.floors) - 1
+        assert c.min_moves <= moves <= c.max_moves
+        assert len(p.delays_ms) == moves
+        assert 0 <= p.delays_ms[0] <= c.max_start_delay_ms
+        assert all(c.min_delay_ms <= d <= c.max_delay_ms for d in p.delays_ms[1:])
+    assert [p.id for p in people] == list(range(200))
+
+
+def test_same_seed_same_schedules():
+    assert generate_passengers(cfg(seed=7)) == generate_passengers(cfg(seed=7))
+
+
+def test_different_seed_differs():
+    assert generate_passengers(cfg(seed=7)) != generate_passengers(cfg(seed=8))
+
+
+def test_two_floor_building_gets_two_moves():
+    people = generate_passengers(cfg(floors=2, passenger_count=50))
+    assert all(p.floors == (0, 1, 0) for p in people)
+
+
+def test_zero_passengers():
+    assert generate_passengers(cfg(passenger_count=0)) == []
+
+
+def test_population_due_and_arrival():
+    pop = Population([Passenger(0, (0, 5, 0), (1000, 7000))])
+    assert pop.total == 1 and pop.finished_count == 0
+    assert pop.due(999) == []
+    assert pop.due(1000) == [(1000, 0, 0, 0, 5)]
+    assert pop.due(2000) == []  # not repeated
+    pop.on_arrived(0, 0, 17500)
+    assert pop.due(24499) == []
+    assert pop.due(24500) == [(24500, 0, 1, 5, 0)]
+    assert not pop.all_finished()
+    pop.on_arrived(0, 1, 40000)
+    assert pop.all_finished()
+    assert pop.finished_count == 1
+
+
+def test_population_orders_by_time_then_id_and_ignores_unknown_ids():
+    pop = Population([Passenger(1, (0, 2, 0), (0, 5)), Passenger(0, (0, 3, 0), (0, 5))])
+    assert [d[1] for d in pop.due(0)] == [0, 1]
+    pop.on_arrived(99, 0, 100)  # unknown id: no error

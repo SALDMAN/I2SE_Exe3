@@ -4,3 +4,5 @@ __pycache__/
 .pio/
 .vs/
 .superpowers/
+*.egg-info/
+results.csv

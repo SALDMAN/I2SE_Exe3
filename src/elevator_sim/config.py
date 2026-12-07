@@ -28,6 +28,13 @@ class SimulationConfig:
     speed: float
     step_ms: int = 50
     allocator_method: str = "round_robin"
+    elevator_capacity: int = 5
+    passenger_count: int = 50
+    min_moves: int = 2
+    max_moves: int = 6
+    min_delay_ms: int = 5000
+    max_delay_ms: int = 60000
+    max_start_delay_ms: int = 10000
 
 
 def default_config() -> SimulationConfig:
@@ -56,6 +63,7 @@ _SPEC = {
         "max_speed_mps": ("max_speed_mps", "num", 0.0001, None),
         "acceleration_mps2": ("acceleration_mps2", "num", 0.0001, None),
         "start_floor": ("start_floor", "int", 0, None),
+        "capacity": ("elevator_capacity", "int", 1, None),
     },
     "doors": {
         "open_s": ("open_ms", "num", 0, _to_ms),
@@ -67,6 +75,14 @@ _SPEC = {
     "run": {
         "duration_s": ("duration_ms", "num", 0, _to_ms),
         "speed": ("speed", "num", 0.0001, None),
+    },
+    "passengers": {
+        "count": ("passenger_count", "int", 0, None),
+        "min_moves": ("min_moves", "int", 2, None),
+        "max_moves": ("max_moves", "int", 2, None),
+        "min_delay_s": ("min_delay_ms", "num", 0, _to_ms),
+        "max_delay_s": ("max_delay_ms", "num", 0, _to_ms),
+        "max_start_delay_s": ("max_start_delay_ms", "num", 0, _to_ms),
     },
     "allocator": {"method": ("allocator_method", "str", None, None)},
 }
@@ -116,6 +132,20 @@ def load_config(path: str | None) -> SimulationConfig:
             _check(name, subval, kind, minimum)
             changes[field] = convert(subval) if convert else subval
     cfg = replace(cfg, **changes)
+    if cfg.passenger_count != 0 and not 10 <= cfg.passenger_count <= 500:
+        raise ConfigError(
+            f"passengers.count: must be 0 or between 10 and 500, got {cfg.passenger_count!r}"
+        )
+    if cfg.max_moves < cfg.min_moves:
+        raise ConfigError(
+            f"passengers.max_moves: must be at least passengers.min_moves "
+            f"({cfg.min_moves}), got {cfg.max_moves!r}"
+        )
+    if cfg.max_delay_ms < cfg.min_delay_ms:
+        raise ConfigError(
+            f"passengers.max_delay_s: must be at least passengers.min_delay_s "
+            f"({cfg.min_delay_ms / 1000:g}), got {cfg.max_delay_ms / 1000:g}"
+        )
     if cfg.start_floor >= cfg.floors:
         raise ConfigError(
             f"elevators.start_floor: must be below building.floors ({cfg.floors}), "
