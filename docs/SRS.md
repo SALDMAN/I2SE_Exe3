@@ -64,7 +64,7 @@ Priority: Must is needed for acceptance in phase 1. Could is planned for phase 2
 | FR-05 | Run in real time: the simulation clock follows the wall clock multiplied by a speed setting (default 1x). | Must |
 | FR-06 | Assign an elevator to each call at its arrival, without knowledge of future calls, through the Allocator interface. | Must |
 | FR-07 | Phase 1 allocator: calls go to elevators in turn (round robin). | Must |
-| FR-08 | Show in the GUI: floors, elevators and their positions, door state, direction, riders, waiting passengers, assignments, the simulation clock. | Must |
+| FR-08 | Show in the GUI: floors, elevators and their positions, door state, direction, riders, waiting passengers (purple), resting passengers (blue), the number of passengers on each floor, assignments, the simulation clock. | Must |
 | FR-09 | Show live metrics: passengers finished, calls served, calls pending, mean and maximum waiting time. | Must |
 | FR-10 | Provide a headless mode that runs a configured duration without a window. | Must |
 | FR-11 | At the end of a run, finish every passenger's schedule (no new schedules start), then write a CSV log of all served calls. | Must |

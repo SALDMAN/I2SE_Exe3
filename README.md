@@ -25,7 +25,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
 - 10 to 500 passengers with seeded random schedules over a 5-minute day, plus click-to-add calls in the GUI
 - Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
 - Pluggable allocation algorithm behind one interface
-- pygame GUI showing waiting passengers, riders and live waiting-time numbers
+- pygame GUI showing waiting passengers (purple), resting passengers (blue), a passenger total per floor, riders and live waiting-time numbers
 - Headless mode and a CSV log of every served call
 
 No hardware is involved. There is no ESP32 part.

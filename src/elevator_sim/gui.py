@@ -29,6 +29,7 @@ CAR_CLOSED = (80, 130, 220)
 CAR_OPEN = (110, 200, 120)
 CAR_CARRY = (230, 170, 70)
 WAITING = (200, 120, 200)
+RESTING = (80, 150, 255)
 RIDER = (30, 30, 40)
 MAX_FIGURES = 8
 BUTTON = (60, 66, 82)
@@ -146,13 +147,21 @@ class Gui:
             for c in s.queue:
                 waiting.setdefault(c.src, []).append(f"to {c.dst} (E{s.id})")
         label_x = LABEL_W + cfg.elevator_count * self._col_w + 14
-        for f, count in self.engine.waiting_by_floor().items():
+        tall = row >= 24  # two dot lines per floor (waiting above, resting below) when rows are tall enough
+        for f, (n_wait, n_rest) in self.floor_totals().items():
             y = TOP + floor_row_top(f, cfg.floors, AREA_H)
             cy = y + row // 2
-            for i in range(min(count, MAX_FIGURES)):  # one small figure per waiting passenger
-                pygame.draw.circle(self.screen, WAITING, (label_x + 5 + i * 12, cy), 4)
-            if count > MAX_FIGURES:
-                self._text(f"+{count - MAX_FIGURES}", (label_x + 5 + MAX_FIGURES * 12, cy - 6), DIM, small=True)
+            wy, ry = (cy - 6, cy + 6) if tall else (cy, cy)
+            rx = label_x + 5 if tall else label_x + 5 + MAX_FIGURES * 12 + 40
+            for i in range(min(n_wait, MAX_FIGURES)):  # waiting for a car
+                pygame.draw.circle(self.screen, WAITING, (label_x + 5 + i * 12, wy), 4)
+            if n_wait > MAX_FIGURES:
+                self._text(f"+{n_wait - MAX_FIGURES}", (label_x + 5 + MAX_FIGURES * 12, wy - 6), DIM, small=True)
+            for i in range(min(n_rest, MAX_FIGURES)):  # on the floor, not waiting for a car (blue)
+                pygame.draw.circle(self.screen, RESTING, (rx + i * 12, ry), 4)
+            if n_rest > MAX_FIGURES:
+                self._text(f"+{n_rest - MAX_FIGURES}", (rx + MAX_FIGURES * 12, ry - 6), DIM, small=True)
+            self._text(f"{n_wait + n_rest} here", (BUILD_W - 62, cy - 7), TEXT, small=True)
         for f, items in waiting.items():
             y = TOP + floor_row_top(f, cfg.floors, AREA_H)
             if row >= 24:  # assignment labels only when the rows are tall enough to read
@@ -178,6 +187,11 @@ class Gui:
         self._draw_panel()
         pygame.display.flip()
 
+    def floor_totals(self) -> dict[int, tuple[int, int]]:
+        """Per floor: (passengers waiting for a car, passengers resting between moves)."""
+        waiting, resting = self.engine.waiting_by_floor(), self.engine.resting_by_floor()
+        return {f: (waiting.get(f, 0), resting.get(f, 0)) for f in sorted(set(waiting) | set(resting))}
+
     def panel_lines(self) -> list[str]:
         m = self.engine.metrics.summary()
         secs = self.engine.now_ms // 1000
@@ -194,8 +208,8 @@ class Gui:
     def _draw_panel(self) -> None:
         for i, line in enumerate(self.panel_lines()):
             self._text(line, (PANEL_X, 16 + i * 24))
-        self._text("Click a floor to add a call. Dots on a floor are waiting", (PANEL_X, 196), DIM, small=True)
-        self._text("passengers; dots in a car are its riders (max 5).", (PANEL_X, 210), DIM, small=True)
+        self._text("Click a floor to add a call. Purple dots wait for a car,", (PANEL_X, 196), DIM, small=True)
+        self._text("blue dots rest on the floor; dots in a car are riders.", (PANEL_X, 210), DIM, small=True)
         self._text("Space: pause   Up/Down: speed   Esc: cancel/quit", (PANEL_X, 228), DIM, small=True)
         if self.picker.source is not None:
             self._text(f"Call from floor {self.picker.source} to:", (PANEL_X, MENU_Y), TEXT)

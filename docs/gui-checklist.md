@@ -6,7 +6,9 @@ Tick each item during the demo run.
 - [ ] Door state is visible for each car (green while the doors are open).
 - [ ] An arrow on each car shows its direction of travel.
 - [ ] Riders show as dots inside a car, never more than 5.
-- [ ] Waiting passengers show as dots on their floor, with "+N" when there are many.
+- [ ] Waiting passengers show as purple dots on their floor, with "+N" when there are many.
+- [ ] Passengers resting on a floor between moves (and finished ones in the lobby) show as blue dots.
+- [ ] Every floor shows its total number of passengers ("N here" = waiting plus resting; riders are in the cars).
 - [ ] Waiting passengers show the destination and assigned car.
 - [ ] Passengers get on and off at the floors a car passes through, not only at the first stop.
 - [ ] Simulated time is displayed.

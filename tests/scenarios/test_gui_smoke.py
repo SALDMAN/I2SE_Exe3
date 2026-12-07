@@ -146,3 +146,13 @@ def test_gui_stalled_drain_still_writes_csv(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         run_gui(default_config(), out_path=str(out), max_frames=5)
     assert out.read_text().startswith("id,call_time")
+
+
+def test_floor_totals_count_waiting_and_resting_passengers(tmp_path):
+    gui = Gui(replace(default_config(), calls_per_minute=0.0), str(tmp_path / "r.csv"))
+    assert gui.floor_totals() == {0: (0, 50)}  # floor -> (waiting, resting)
+    for _ in range(600):
+        gui.run_frame(0.05)
+    totals = gui.floor_totals()
+    assert any(w > 0 for w, _ in totals.values()) and any(r > 0 for _, r in totals.values())
+    gui.finish()

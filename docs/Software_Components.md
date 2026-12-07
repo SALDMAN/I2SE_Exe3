@@ -125,7 +125,7 @@ The snapshot carries each elevator's floor, position, direction, state, riders a
 
 - A vertical building with one row per floor and one column per elevator.
 - Elevator rectangles move smoothly between floors, show door state and direction, and show one dot per rider.
-- Waiting passengers are small dots on their floor, with a label for the destination and assigned elevator.
+- Waiting passengers are small purple dots on their floor, with a label for the destination and assigned elevator. Passengers resting between moves, and finished ones in the lobby, are blue dots. Each floor shows `N here`, the number of passengers on it (waiting plus resting; riders are counted in their cars).
 - A side panel shows the simulation clock, speed, passengers finished, calls served, calls pending, and mean and maximum waiting time.
 - Space pauses, Up and Down change the speed, Escape cancels or quits.
 - Clicking a floor opens a small choice: pick a destination floor, or pick "random". This adds one one-off call at the current simulation time.

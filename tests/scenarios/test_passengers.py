@@ -191,3 +191,26 @@ def test_a_moving_car_never_passes_a_riders_destination(seed):
             for floor in range(math.ceil(lo + 1e-9), math.floor(hi - 1e-9) + 1):
                 assert all(r.dst != floor for r in c.riders), (e.now_ms, i, floor)
         prev = cur
+
+
+# --- where is everybody: resting on a floor (between moves), waiting for a car, or riding
+def test_everyone_starts_resting_in_the_lobby():
+    e = engine(passenger_count=50)
+    assert e.resting_by_floor() == {0: 50}
+    assert e.waiting_by_floor() == {}
+
+
+def test_every_passenger_is_in_exactly_one_place():
+    e = engine(seed=2, passenger_count=50)
+    while e.now_ms < 600_000:
+        e.step()
+        resting = sum(e.resting_by_floor().values())
+        waiting = sum(e.waiting_by_floor().values())
+        riding = sum(len(s.riders) for s in e.snapshots())
+        assert resting + waiting + riding == 50, e.now_ms
+
+
+def test_finished_passengers_rest_in_the_lobby():
+    e = engine(passenger_count=20)
+    e.drain()
+    assert e.resting_by_floor() == {0: 20}

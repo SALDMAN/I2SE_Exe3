@@ -49,6 +49,19 @@ class Population:
     def finished_count(self) -> int:
         return len(self._finished)
 
+    def resting_by_floor(self) -> dict[int, int]:
+        """Passengers on a floor between moves (not waiting for or riding a car), including finished ones."""
+        out: dict[int, int] = {}
+        for pid, p in self._by_id.items():
+            if pid in self._finished:
+                floor = p.floors[-1]
+            elif self._next_ms[pid] is not None:
+                floor = p.floors[self._leg[pid]]
+            else:
+                continue  # their move has started: waiting for a car or riding
+            out[floor] = out.get(floor, 0) + 1
+        return out
+
     def all_finished(self) -> bool:
         return len(self._finished) == len(self._by_id)
 

@@ -50,6 +50,9 @@ class SimulationEngine:
     def waiting_by_floor(self) -> dict[int, int]:
         return self._building.waiting_counts()
 
+    def resting_by_floor(self) -> dict[int, int]:
+        return self._population.resting_by_floor()
+
     def add_call(self, src: int, dst: int) -> Call:
         return self._submit(self._now, src, dst)
 
