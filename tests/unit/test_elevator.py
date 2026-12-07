@@ -169,3 +169,31 @@ def test_snapshot_lists_riders_and_queue():
     s = e.snapshot()
     assert s.riders == (first,) and s.queue == (second,)
     assert s.capacity == 5
+
+
+# --- review fix: a stop assigned during a trip is taken when the car can still brake for it
+def test_stop_added_mid_trip_is_taken_when_the_car_can_brake():
+    e = make()
+    e.assign(Call(0, 0, 0, 15), 0)
+    e.update(8000)  # 2 s into the trip: still accelerating, floor 8 is far ahead
+    e.assign(Call(1, 8000, 8, 12), 8000)
+    assert arrivals(e.update(200_000)) == [(1, 36000), (0, 48500)]
+
+
+def test_stop_added_after_braking_must_begin_is_deferred():
+    e = make()
+    e.assign(Call(0, 0, 0, 15), 0)
+    e.update(18500)  # the car is already past the point where it could stop at floor 8
+    e.assign(Call(1, 18500, 8, 12), 18500)
+    served = e.update(300_000)
+    assert served[0].call.id == 0 and served[0].arrival_ms == 32500  # delivery unaffected
+    assert served[1].call.id == 1 and served[1].arrival_ms > 32500
+
+
+def test_wrong_direction_passenger_is_not_inserted_mid_trip():
+    e = make()
+    e.assign(Call(0, 0, 0, 15), 0)
+    e.update(8000)
+    e.assign(Call(1, 8000, 8, 2), 8000)  # wants to go down; the car is going up
+    served = e.update(300_000)
+    assert (served[0].call.id, served[0].arrival_ms) == (0, 32500)

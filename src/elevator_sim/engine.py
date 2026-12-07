@@ -95,12 +95,21 @@ class SimulationEngine:
             self.step()
 
     def drain(self) -> None:
+        """Run until every call is served and every schedule is finished.
+
+        A heavy run may take many simulated hours, so only a stall is an error: no call served
+        for _DRAIN_LIMIT_MS of simulated time while work remains.
+        """
         self._generator.stop()
-        start = self._now
+        last_count, last_progress = len(self._served), self._now
         while not (self._building.all_idle() and self._population.all_finished()):
             self.step()
-            if self._now - start > _DRAIN_LIMIT_MS:
-                raise RuntimeError("drain did not finish within 24 simulated hours")
+            if len(self._served) != last_count:
+                last_count, last_progress = len(self._served), self._now
+            elif self._now - last_progress > _DRAIN_LIMIT_MS:
+                raise RuntimeError(
+                    f"drain made no progress for {_DRAIN_LIMIT_MS // 1000} simulated seconds"
+                )
 
     def served(self) -> list[ServedCall]:
         return sorted(self._served, key=lambda s: s.call.id)

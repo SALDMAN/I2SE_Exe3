@@ -32,3 +32,10 @@ def test_progress_values():
 def test_progress_never_decreases():
     values = [M.progress(5, t) for t in range(0, 9600, 100)]
     assert values == sorted(values)
+
+
+def test_brake_onset_ms():
+    m = MotionModel(default_config())
+    assert m.brake_onset_ms(1) == 1732  # triangular: half the trip
+    assert m.brake_onset_ms(2) == 3000  # trapezoid: trip time minus the 2 s braking ramp
+    assert m.brake_onset_ms(8) == 12000

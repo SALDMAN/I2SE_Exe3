@@ -30,6 +30,17 @@ class MotionModel:
     def travel_ms(self, floors: int) -> int:
         return _round_ms(self._total_s(floors * self._h))
 
+    def brake_onset_ms(self, floors: int) -> int:
+        """Time into a trip of this length when braking starts.
+
+        A shorter trip follows exactly the same position-time curve as a longer one until
+        its own braking begins, so a car may be re-targeted to a nearer stop until then.
+        """
+        d = floors * self._h
+        total = self._total_s(d)
+        onset = total / 2 if d <= self._v**2 / self._a else total - self._v / self._a
+        return math.floor(onset * 1000)
+
     def dwell_ms(self, transfers: int) -> int:
         return max(self._min_dwell, transfers * self._transfer)
 

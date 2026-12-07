@@ -44,6 +44,23 @@ class Elevator:
         self._now = max(self._now, now_ms)
         if self._phase is None:
             self._at_floor(now_ms)
+        elif self._phase[0] == "moving":
+            self._stop_mid_trip(call, now_ms)
+
+    def _stop_mid_trip(self, call: Call, now_ms: int) -> None:
+        """Shorten the current trip to stop at this pickup floor, if the car can still brake for it."""
+        _, _, _, start, target, _ = self._phase
+        f, d = call.src, _sign(target - start)
+        if len(self._riders) >= self._capacity:
+            return
+        if self._riders and _sign(call.dst - call.src) != d:
+            return  # it would not board: the car is going the other way
+        if not ((f - start) * d > 0 and (target - f) * d > 0):
+            return  # not strictly between where the trip began and where it ends
+        elapsed = now_ms - self._phase_start
+        if elapsed > self._motion.brake_onset_ms(abs(f - start)):
+            return  # too late to stop there; served on a later pass
+        self._phase = ("moving", self._motion.travel_ms(abs(f - start)), False, start, f, _ARRIVED)
 
     def next_event_ms(self) -> int | None:
         if self._phase is None:

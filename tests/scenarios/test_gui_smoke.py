@@ -136,3 +136,13 @@ def test_panel_shows_passenger_progress(tmp_path):
     assert "Passengers 0/50" in gui.panel_lines()
     gui.finish()
     assert "Passengers 50/50" in gui.panel_lines()
+
+
+def test_gui_stalled_drain_still_writes_csv(monkeypatch, tmp_path):
+    import elevator_sim.engine as engine_module
+
+    monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 1000)
+    out = tmp_path / "r.csv"
+    with pytest.raises(RuntimeError):
+        run_gui(default_config(), out_path=str(out), max_frames=5)
+    assert out.read_text().startswith("id,call_time")

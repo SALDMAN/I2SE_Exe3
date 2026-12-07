@@ -25,9 +25,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def run_headless(cfg: SimulationConfig, out_path: str) -> dict:
     engine = SimulationEngine(cfg, create_allocator(cfg.allocator_method))
-    engine.run_until(cfg.duration_ms)
-    engine.drain()
-    write_csv(engine.served(), out_path)
+    try:
+        engine.run_until(cfg.duration_ms)
+        engine.drain()
+    finally:
+        write_csv(engine.served(), out_path)  # keep what was served even if the run fails
     return {
         **engine.metrics.summary(),
         "passengers_finished": engine.passengers_finished,
@@ -61,4 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    except RuntimeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
     return 0

@@ -122,8 +122,10 @@ class Gui:
 
     def finish(self) -> None:
         """Serve the remaining calls (no waiting), then write the CSV."""
-        self.engine.drain()
-        write_csv(self.engine.served(), self.out_path)
+        try:
+            self.engine.drain()
+        finally:
+            write_csv(self.engine.served(), self.out_path)
 
     # -- drawing ---------------------------------------------------------
     def _text(self, s: str, pos: tuple[int, int], color=TEXT, small=False) -> None:
@@ -216,5 +218,7 @@ def run_gui(cfg: SimulationConfig, out_path: str = "results.csv", max_frames: in
             gui.run_frame(clock.tick(60) / 1000)
             frames += 1
     finally:
-        gui.finish()
-        pygame.quit()
+        try:
+            gui.finish()
+        finally:
+            pygame.quit()

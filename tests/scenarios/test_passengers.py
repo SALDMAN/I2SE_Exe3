@@ -134,3 +134,29 @@ def test_default_run_is_one_day_of_passengers(tmp_path):
     out = tmp_path / "r.csv"
     assert main(["--headless", "--config", str(cfg), "--out", str(out)]) == 0
     assert len(out.read_text().splitlines()) > 50
+
+
+# --- review fix: a long but steadily progressing drain must finish, and a stall must not lose results
+import elevator_sim.engine as engine_module  # noqa: E402
+
+
+def test_long_drain_with_steady_progress_finishes(monkeypatch):
+    monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 100_000)  # drain takes far longer overall
+    e = engine(passenger_count=30)
+    e.drain()
+    assert e.passengers_finished == 30
+
+
+def test_stalled_drain_raises(monkeypatch):
+    monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 50)  # no call is served within 50 ms
+    e = engine(passenger_count=10)
+    with pytest.raises(RuntimeError, match="no progress"):
+        e.drain()
+
+
+def test_cli_reports_a_stalled_drain_and_keeps_the_csv(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 1000)
+    out = tmp_path / "r.csv"
+    assert main(["--headless", "--passengers", "10", "--out", str(out)]) == 1
+    assert "no progress" in capsys.readouterr().err
+    assert out.read_text().startswith("id,call_time")
