@@ -4,11 +4,11 @@ Date: 2026-12-06. Course: Introduction to Software Engineering, Ariel University
 
 ## 1. Objective and scope
 
-The team will build a real-time elevator simulation in Python. A GUI shows a building with several elevators running automatically, with random calls and calls added by clicking. Each call is assigned to an elevator the moment it arrives. The objective is to minimise the passengers' total waiting time, meaning the time from the call until arrival at the destination.
+The team will build a real-time elevator simulation in Python. A GUI shows a building with several elevators running automatically, carrying passengers who follow random daily schedules, with calls also added by clicking. Each call is assigned to an elevator the moment it is made. The objective is to minimise the passengers' total waiting time, meaning the time from the call until arrival at the destination.
 
 The client is the course staff of Introduction to Software Engineering, Ariel University (Ex3).
 
-**Included:** problem definition, design, simulator with GUI, random call generator, click-to-add calls, a simple first allocation algorithm, headless mode, CSV result log, tests, and a short results summary.
+**Included:** problem definition, design, simulator with GUI, passengers with random schedules, elevators that carry several riders, click-to-add calls, a simple first allocation algorithm, headless mode, CSV result log, tests, and a short results summary.
 
 **Excluded:** any hardware (ESP32, firmware, wireless links), a web version, emergency modes, safety logic, failure modelling, and machine-learning traffic prediction.
 
@@ -18,7 +18,7 @@ An earlier plan included an ESP32 implementation. That was a misunderstanding an
 
 | Phase | Goal |
 | --- | --- |
-| Phase 1 | A working simulation with a deliberately simple algorithm: calls go to elevators in turn, each elevator serves its queue in arrival order, one passenger at a time. |
+| Phase 1 | A working simulation with a deliberately simple algorithm: calls go to elevators in turn, and elevators carry up to 5 passengers, picking up and dropping off along their path. |
 | Phase 2 | A smarter allocation algorithm, plugged into the same simulation, to reduce waiting time compared with phase 1. |
 
 Phase 2 starts only after phase 1 is accepted. Phase 1 must make replacing the algorithm easy.
@@ -79,7 +79,7 @@ Phase 2 is accepted when the smarter algorithm is compared with the baseline on 
 | --- | --- | --- |
 | The GUI takes too long | Core work slips | Build the headless engine first; keep the GUI simple |
 | Real-time pacing makes tests slow or unrepeatable | Flaky tests | Fixed time steps; tests run headless with no waiting |
-| The baseline queues grow without limit at high call rates | Meaningless results | Use a stable default rate of 4 calls per minute; report the rate with results |
+| The baseline queues grow without limit at high passenger counts | Very long waiting times | Report the passenger count with results; treat counts of hundreds as a stress test |
 | The motion model is wrong | All timings wrong | Hand-computed scenario in the SRS as a test from the start |
 | pygame does not support the newest Python | GUI will not start | Check the version before stage 3; use a supported Python if needed |
 | Team size and deadline unknown | Schedule is a guess | Fill in the placeholders as soon as they are known |

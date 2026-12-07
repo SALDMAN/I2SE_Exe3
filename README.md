@@ -2,9 +2,9 @@
 
 Ex3, Introduction to Software Engineering, Ariel University.
 
-A real-time simulation of elevators in a multi-story building, written in Python. Calls arrive over time and each one is assigned to an elevator the moment it arrives. The objective is to minimise the passengers' total waiting time: the time from the call until arrival at the destination.
+A real-time simulation of elevators in a multi-story building, written in Python. Passengers follow daily schedules (move, delay, move, ...) that start and end at floor 0. Each move is a call, assigned to an elevator the moment it is made, and elevators carry up to 5 passengers at a time. The objective is to minimise the passengers' total waiting time: the time from the call until arrival at the destination.
 
-**Status:** phase 1 simulation working (GUI, headless mode, round-robin allocator). Phase 2, the smarter algorithm, has not started.
+**Status:** phase 1 simulation working (passengers, shared elevators, GUI, headless mode, round-robin allocator). Phase 2, the smarter algorithm, has not started.
 
 ## Documents
 
@@ -16,15 +16,16 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
 ## Phases
 
-1. **Phase 1:** a working simulation with a deliberately simple algorithm. Calls go to the elevators in turn, and each elevator serves its queue in arrival order, one passenger at a time.
+1. **Phase 1:** a working simulation with a deliberately simple algorithm. Calls go to the elevators in turn. Elevators carry several passengers and pick up and drop off along their path.
 2. **Phase 2 (later):** a smarter algorithm that plugs into the same simulation and lowers waiting time.
 
 ## Features
 
 - Building with several elevators, moving with acceleration and door timing
-- Random calls generated automatically (seeded), plus click-to-add calls in the GUI
+- 10 to 500 passengers with seeded random schedules over a 5-minute day, plus click-to-add calls in the GUI
+- Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
 - Pluggable allocation algorithm behind one interface
-- pygame GUI with live waiting-time numbers
+- pygame GUI showing waiting passengers, riders and live waiting-time numbers
 - Headless mode and a CSV log of every served call
 
 No hardware is involved. There is no ESP32 part.
@@ -49,11 +50,11 @@ README.md
 
 ## Result log
 
-One CSV row per served call. Floors start at 0 (lobby), times are in seconds.
+One CSV row per served call (one move of a passenger). Floors start at 0 (lobby), times are in seconds. `elevator_id` is the elevator that delivered the passenger, and `leg` counts the passenger's moves from 0.
 
 ```csv
-id,call_time,src,dst,elevator_id,arrival_time,waiting_time
-0,0.0,0,5,0,17.5,17.5
+id,call_time,src,dst,elevator_id,arrival_time,waiting_time,passenger_id,leg
+0,0.0,0,5,0,17.5,17.5,0,0
 ```
 
 ## Setup and run
@@ -67,7 +68,9 @@ py -m elevator_sim --headless --duration-s 600 --out results.csv
 py -m pytest
 ```
 
-Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N`, `--out PATH`.
+Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 300 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH`. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
+
+With the default 4 elevators and 16 floors, a few hundred passengers overload the building and waiting times get very long. That is expected; it is the baseline under stress.
 
 GUI controls: click a floor, then choose a destination or "Random" to add a call. Space pauses, Up and Down change the speed (0.5x to 20x), Escape cancels the menu or quits. On exit the remaining calls are served and the result CSV is written.
 
