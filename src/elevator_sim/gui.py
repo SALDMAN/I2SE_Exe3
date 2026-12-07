@@ -28,6 +28,9 @@ DIM = (140, 146, 160)
 CAR_CLOSED = (80, 130, 220)
 CAR_OPEN = (110, 200, 120)
 CAR_CARRY = (230, 170, 70)
+WAITING = (200, 120, 200)
+RIDER = (30, 30, 40)
+MAX_FIGURES = 8
 BUTTON = (60, 66, 82)
 BUTTON_RANDOM = (70, 120, 90)
 BUTTON_CANCEL = (120, 70, 70)
@@ -140,35 +143,58 @@ class Gui:
         for s in snaps:
             for c in s.queue:
                 waiting.setdefault(c.src, []).append(f"to {c.dst} (E{s.id})")
+        label_x = LABEL_W + cfg.elevator_count * self._col_w + 14
+        for f, count in self.engine.waiting_by_floor().items():
+            y = TOP + floor_row_top(f, cfg.floors, AREA_H)
+            cy = y + row // 2
+            for i in range(min(count, MAX_FIGURES)):  # one small figure per waiting passenger
+                pygame.draw.circle(self.screen, WAITING, (label_x + 5 + i * 12, cy), 4)
+            if count > MAX_FIGURES:
+                self._text(f"+{count - MAX_FIGURES}", (label_x + 5 + MAX_FIGURES * 12, cy - 6), DIM, small=True)
         for f, items in waiting.items():
             y = TOP + floor_row_top(f, cfg.floors, AREA_H)
-            shown = items[:2] + ([f"+{len(items) - 2} more"] if len(items) > 2 else [])
-            for i, t in enumerate(shown):
-                self._text(t, (LABEL_W + cfg.elevator_count * self._col_w + 14, y + 2 + i * 15), DIM, small=True)
+            if row >= 24:  # assignment labels only when the rows are tall enough to read
+                shown = items[:1] + ([f"+{len(items) - 1} more"] if len(items) > 1 else [])
+                for i, t in enumerate(shown):
+                    self._text(t, (label_x + MAX_FIGURES * 12 + 34, y + 2 + i * 15), DIM, small=True)
         for s in snaps:
             x = LABEL_W + s.id * self._col_w
             top = TOP + (cfg.floors - 1 - s.position) * row
             color = CAR_OPEN if s.doors_open else (CAR_CARRY if s.riders else CAR_CLOSED)
             pygame.draw.rect(self.screen, color, (x + 3, top + 2, self._col_w - 6, row - 4), border_radius=4)
-            self._text(f"E{s.id}", (x + 6, top + row // 2 - 7), BG, small=True)
+            if row >= 16:
+                self._text(f"E{s.id}", (x + 6, top + 3), BG, small=True)
+            for i in range(len(s.riders)):  # one dot per rider, up to the capacity
+                pygame.draw.circle(self.screen, RIDER, (x + 9 + i * 9, top + row - 8), 3)
+            if s.direction:
+                tip = top + 4 if s.direction > 0 else top + row - 4
+                mx = x + self._col_w - 9
+                pygame.draw.polygon(
+                    self.screen, BG,
+                    [(mx, tip), (mx - 4, tip + 6 * -s.direction), (mx + 4, tip + 6 * -s.direction)],
+                )
         self._draw_panel()
         pygame.display.flip()
 
-    def _draw_panel(self) -> None:
+    def panel_lines(self) -> list[str]:
         m = self.engine.metrics.summary()
         secs = self.engine.now_ms // 1000
-        lines = [
+        return [
             f"Time   {secs // 60:02d}:{secs % 60:02d}",
             f"Speed  {self.speed:g}x" + ("  (paused)" if self.paused else ""),
+            f"Passengers {self.engine.passengers_finished}/{self.engine.passenger_total}",
             f"Served {m['count']}",
             f"Pending {self.engine.pending_count()}",
             f"Mean wait {m['mean_ms'] / 1000:.1f} s",
             f"Max wait  {m['max_ms'] / 1000:.1f} s",
         ]
-        for i, line in enumerate(lines):
-            self._text(line, (PANEL_X, 16 + i * 26))
-        self._text("Click a floor to add a call", (PANEL_X, 200), DIM, small=True)
-        self._text("Space: pause   Up/Down: speed   Esc: cancel/quit", (PANEL_X, 220), DIM, small=True)
+
+    def _draw_panel(self) -> None:
+        for i, line in enumerate(self.panel_lines()):
+            self._text(line, (PANEL_X, 16 + i * 24))
+        self._text("Click a floor to add a call. Dots on a floor are waiting", (PANEL_X, 196), DIM, small=True)
+        self._text("passengers; dots in a car are its riders (max 5).", (PANEL_X, 210), DIM, small=True)
+        self._text("Space: pause   Up/Down: speed   Esc: cancel/quit", (PANEL_X, 228), DIM, small=True)
         if self.picker.source is not None:
             self._text(f"Call from floor {self.picker.source} to:", (PANEL_X, MENU_Y), TEXT)
             for rect, action in self.menu_buttons():

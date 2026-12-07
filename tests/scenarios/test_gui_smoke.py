@@ -91,3 +91,48 @@ def test_menu_fits_the_window_at_64_floors_and_8_elevators(tmp_path):
         assert sorted(a for a in actions if isinstance(a, int)) == [f for f in range(64) if f != floor]
         gui.picker.cancel()
     gui.run_frame(0.1)  # drawing at this size must not crash
+
+
+def test_gui_draws_riders_and_waiting_passengers(tmp_path):
+    gui = Gui(replace(default_config(), calls_per_minute=0.0), str(tmp_path / "r.csv"))
+    seen_riders = seen_waiting = False
+    for _ in range(3000):
+        gui.run_frame(0.05)
+        seen_riders |= any(s.riders for s in gui.engine.snapshots())
+        seen_waiting |= bool(gui.engine.waiting_by_floor())
+        if seen_riders and seen_waiting:
+            break
+    assert seen_riders and seen_waiting
+    gui.finish()
+
+
+def test_close_mid_day_serves_everyone_and_writes_csv(tmp_path):
+    out = tmp_path / "r.csv"
+    gui = Gui(default_config(), str(out))
+    for _ in range(40):
+        gui.run_frame(0.05)
+    gui.finish()
+    assert gui.engine.passengers_finished == gui.engine.passenger_total == 50
+    rows = out.read_text().splitlines()
+    assert rows[0].endswith("passenger_id,leg")
+    last_legs = {}
+    for r in rows[1:]:
+        f = r.split(",")
+        last_legs[f[7]] = max(last_legs.get(f[7], 0), int(f[8]))
+    assert len(last_legs) == 50
+
+
+def test_64_floors_8_elevators_500_passengers_draws(tmp_path):
+    cfg = replace(default_config(), floors=64, elevator_count=8, passenger_count=500)
+    gui = Gui(cfg, str(tmp_path / "r.csv"))
+    for _ in range(200):
+        gui.run_frame(0.1)
+    gui.finish()
+    assert gui.engine.passengers_finished == 500
+
+
+def test_panel_shows_passenger_progress(tmp_path):
+    gui = Gui(default_config(), str(tmp_path / "r.csv"))
+    assert "Passengers 0/50" in gui.panel_lines()
+    gui.finish()
+    assert "Passengers 50/50" in gui.panel_lines()
