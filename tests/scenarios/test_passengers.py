@@ -160,3 +160,34 @@ def test_cli_reports_a_stalled_drain_and_keeps_the_csv(monkeypatch, tmp_path, ca
     assert main(["--headless", "--passengers", "10", "--out", str(out)]) == 1
     assert "no progress" in capsys.readouterr().err
     assert out.read_text().startswith("id,call_time")
+
+
+# --- the rule: people only get on or off a car that is stopped at a floor with its doors open
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_riders_only_change_while_the_car_is_stopped_at_a_floor(seed):
+    e = engine(seed=seed, passenger_count=50)
+    prev = {s.id: s for s in e.snapshots()}
+    while e.now_ms < 600_000:
+        e.step()
+        for s in e.snapshots():
+            before = prev[s.id]
+            if set(before.riders) != set(s.riders):
+                assert before.state != "moving" and s.state != "moving"
+                assert s.position == int(s.position)
+        prev = {s.id: s for s in e.snapshots()}
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_a_moving_car_never_passes_a_riders_destination(seed):
+    import math
+
+    e = engine(seed=seed, passenger_count=50)
+    prev = {s.id: s for s in e.snapshots()}
+    while e.now_ms < 600_000:
+        e.step()
+        cur = {s.id: s for s in e.snapshots()}
+        for i, c in cur.items():
+            lo, hi = sorted((prev[i].position, c.position))
+            for floor in range(math.ceil(lo + 1e-9), math.floor(hi - 1e-9) + 1):
+                assert all(r.dst != floor for r in c.riders), (e.now_ms, i, floor)
+        prev = cur
