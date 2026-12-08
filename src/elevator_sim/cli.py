@@ -30,11 +30,7 @@ def run_headless(cfg: SimulationConfig, out_path: str) -> dict:
         engine.drain()
     finally:
         write_csv(engine.served(), out_path)  # keep what was served even if the run fails
-    return {
-        **engine.metrics.summary(),
-        "passengers_finished": engine.passengers_finished,
-        "passenger_total": engine.passenger_total,
-    }
+    return engine.run_summary()
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -157,3 +157,20 @@ def test_call_after_elevator_went_idle_between_steps_is_not_served_early():
     e.drain()
     assert spy.states[-1] == ["idle"]
     assert e.served()[1].waiting_ms == 11_464
+
+
+def test_run_summary_after_a_drained_passenger_run():
+    from elevator_sim.metrics import passenger_mean_wait_ms
+
+    cfg = replace(CFG0, passenger_count=10, moves=2, delay_ms=60_000, duration_ms=600_000)
+    e = engine(cfg)
+    e.run_until(cfg.duration_ms)
+    e.drain()
+    s = e.run_summary()
+    assert s["passengers_finished"] == s["passenger_total"] == 10
+    assert s["passenger_mean_ms"] == passenger_mean_wait_ms(e.served(), 10)
+    assert s["count"] == len(e.served())
+
+
+def test_run_summary_has_no_passenger_mean_without_passengers():
+    assert engine().run_summary()["passenger_mean_ms"] is None

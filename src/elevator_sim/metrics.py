@@ -18,3 +18,11 @@ class MetricsCollector:
     def summary(self) -> dict:
         mean = (self._sum + self._count // 2) // self._count if self._count else 0
         return {"count": self._count, "mean_ms": mean, "max_ms": self._max}
+
+
+def passenger_mean_wait_ms(served: list[ServedCall], scheduled_total: int) -> int | None:
+    """Mean over scheduled passengers (ids below scheduled_total) of their summed waiting times."""
+    if scheduled_total == 0:
+        return None
+    total = sum(s.waiting_ms for s in served if s.call.passenger_id < scheduled_total)
+    return (total + scheduled_total // 2) // scheduled_total
