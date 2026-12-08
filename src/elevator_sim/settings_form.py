@@ -25,7 +25,7 @@ class FieldSpec:
 
 FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("passengers", "Passengers", "int", 0, 500),
-    FieldSpec("moves", "Tasks per schedule", "int", 2, None),
+    FieldSpec("moves", "Tasks per schedule", "int", 2, 100),
     FieldSpec("delay_s", "Delay between moves (s)", "num", 0, None),
     FieldSpec("floors", "Floors", "int", 2, 64),
     FieldSpec("day_s", "Day length (s)", "num", 0, None, exclusive_min=True),

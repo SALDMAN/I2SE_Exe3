@@ -11,7 +11,7 @@ from .call_picker import CallPicker
 from .config import SimulationConfig
 from .engine import SimulationEngine
 from .gui_layout import floor_row_top, y_to_floor
-from .output import result_path, write_csv
+from .output import result_path, unique_path, write_csv
 from .pacing import Pacer
 from .settings_form import StartForm
 from .start_screen import StartScreen
@@ -250,7 +250,7 @@ def run_gui(cfg: SimulationConfig, out_path: str | None = None, max_frames: int 
                     break
                 if start.start_requested:
                     run_cfg = form.build()
-                    path = out_path or result_path(run_cfg.allocator_method, datetime.now())
+                    path = out_path or unique_path(result_path(run_cfg.allocator_method, datetime.now()))
                     gui = Gui(run_cfg, path)
                     continue
                 start.draw()

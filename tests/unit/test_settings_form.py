@@ -76,3 +76,10 @@ def test_delay_note():
     note = form(moves="6", delay_s="720").delay_note()
     assert note is not None and "delay used" in note
     assert form(passengers="3").delay_note() is None
+
+
+def test_tasks_per_schedule_has_an_upper_limit():
+    with pytest.raises(FormError) as e:
+        form(moves="101").build()
+    assert LABEL["moves"] in str(e.value)
+    assert form(moves="100").build().moves == 100
