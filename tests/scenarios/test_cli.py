@@ -1,6 +1,8 @@
 import json
 import time
 
+import pytest
+
 from elevator_sim.cli import main
 
 
@@ -61,9 +63,10 @@ def test_headless_without_shortening_prints_no_note(tmp_path, capsys):
     assert "delay shortened" not in capsys.readouterr().out
 
 
-def test_headless_algorithm_flag_runs_smart(tmp_path):
+@pytest.mark.parametrize("key", ["smart", "smart_eta"])
+def test_headless_algorithm_flag_runs_smart(tmp_path, key):
     out = tmp_path / "r.csv"
-    assert main(["--headless", "--duration-s", "600", "--algorithm", "smart", "--out", str(out)]) == 0
+    assert main(["--headless", "--duration-s", "600", "--algorithm", key, "--out", str(out)]) == 0
     assert out.read_text().startswith("id,call_time")
 
 

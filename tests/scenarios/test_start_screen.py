@@ -60,8 +60,9 @@ def test_start_with_a_bad_value_shows_the_error_and_does_not_start():
 def test_clicking_an_algorithm_selects_it():
     ss = make()
     rects = ss.algorithm_rects()
-    click(ss, rects["smart"].center)
-    assert ss.form.algorithm == "smart"
+    for key in ("smart", "smart_eta"):
+        click(ss, rects[key].center)
+        assert ss.form.algorithm == key
     click(ss, rects["round_robin"].center)
     assert ss.form.algorithm == "round_robin"
 

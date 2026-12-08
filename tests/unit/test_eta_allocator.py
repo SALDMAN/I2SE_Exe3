@@ -78,7 +78,7 @@ def test_a_busy_car_at_the_callers_floor_going_the_other_way_does_not():
     assert pick([here, snap(1, 0)], 4, 1) == 1
 
 
-def test_create_smart_needs_the_config():
-    with pytest.raises(ValueError, match="smart"):
-        create_allocator("smart")
-    assert isinstance(create_allocator("smart", CFG), EtaAllocator)
+def test_create_smart_eta_needs_the_config():
+    with pytest.raises(ValueError, match="smart_eta"):
+        create_allocator("smart_eta")
+    assert isinstance(create_allocator("smart_eta", CFG), EtaAllocator)
