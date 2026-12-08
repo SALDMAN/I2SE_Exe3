@@ -6,6 +6,10 @@ import math
 from dataclasses import dataclass, replace
 
 
+DELAY_JITTER_PERCENT = 5  # each gap between moves varies by up to this much either side
+END_MARGIN_PERCENT = 5  # schedules end at least this share of the day before it ends
+
+
 class ConfigError(ValueError):
     """Raised for an invalid config file; the message names the field."""
 
@@ -30,10 +34,8 @@ class SimulationConfig:
     allocator_method: str = "round_robin"
     elevator_capacity: int = 5
     passenger_count: int = 50
-    min_moves: int = 2
-    max_moves: int = 6
-    min_delay_ms: int = 60_000
-    max_delay_ms: int = 600_000
+    moves: int = 4
+    delay_ms: int = 300_000
     max_start_delay_ms: int = 10000
 
 
@@ -83,10 +85,8 @@ _SPEC = {
     },
     "passengers": {
         "count": ("passenger_count", "int", 0, None),
-        "min_moves": ("min_moves", "int", 2, None),
-        "max_moves": ("max_moves", "int", 2, None),
-        "min_delay_s": ("min_delay_ms", "num", 0, _to_ms),
-        "max_delay_s": ("max_delay_ms", "num", 0, _to_ms),
+        "moves": ("moves", "int", 2, None),
+        "delay_s": ("delay_ms", "num", 0, _to_ms),
         "max_start_delay_s": ("max_start_delay_ms", "num", 0, _to_ms),
     },
     "allocator": {"method": ("allocator_method", "str", None, None)},
@@ -137,20 +137,32 @@ def load_config(path: str | None) -> SimulationConfig:
             _check(name, subval, kind, minimum)
             changes[field] = convert(subval) if convert else subval
     cfg = replace(cfg, **changes)
+    validate_config(cfg)
+    return cfg
+
+
+def effective_delay_ms(cfg: SimulationConfig) -> int:
+    """The delay actually used: the configured one, shrunk if the schedules would not fit the day.
+
+    Sized for the worst case (largest start offset, every gap at the top of the jitter band) so no
+    schedule's last planned call is later than 95% of the day.
+    """
+    limit = cfg.duration_ms * (100 - END_MARGIN_PERCENT) // 100
+    if limit < cfg.max_start_delay_ms:
+        raise ConfigError("run.duration_s: too short for the schedule start offset")
+    per_gap = (limit - cfg.max_start_delay_ms) // (cfg.moves - 1)
+    return min(cfg.delay_ms, per_gap * 100 // (100 + DELAY_JITTER_PERCENT))
+
+
+def validate_config(cfg: SimulationConfig) -> None:
     check_passenger_count(cfg.passenger_count)
-    if cfg.max_moves < cfg.min_moves:
-        raise ConfigError(
-            f"passengers.max_moves: must be at least passengers.min_moves "
-            f"({cfg.min_moves}), got {cfg.max_moves!r}"
-        )
-    if cfg.max_delay_ms < cfg.min_delay_ms:
-        raise ConfigError(
-            f"passengers.max_delay_s: must be at least passengers.min_delay_s "
-            f"({cfg.min_delay_ms / 1000:g}), got {cfg.max_delay_ms / 1000:g}"
-        )
     if cfg.start_floor >= cfg.floors:
         raise ConfigError(
             f"elevators.start_floor: must be below building.floors ({cfg.floors}), "
             f"got {cfg.start_floor}"
         )
-    return cfg
+    if cfg.floors == 2 and cfg.moves > 2:
+        raise ConfigError(
+            f"building.floors: 2 floors allow only passengers.moves = 2, got {cfg.moves}"
+        )
+    effective_delay_ms(cfg)
