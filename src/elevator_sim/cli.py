@@ -7,7 +7,9 @@ import sys
 from dataclasses import replace
 
 from .allocation import create_allocator
-from .config import ConfigError, SimulationConfig, check_passenger_count, load_config
+from .config import (
+    ConfigError, SimulationConfig, check_passenger_count, effective_delay_ms, load_config,
+)
 from .engine import SimulationEngine
 from .output import write_csv
 
@@ -16,7 +18,7 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="elevator_sim", description="Elevator simulation")
     p.add_argument("--headless", action="store_true", help="run without a window")
     p.add_argument("--config", help="JSON file overriding the default parameters")
-    p.add_argument("--out", default="results.csv", help="result CSV path")
+    p.add_argument("--out", help="result CSV path (default: results.csv headless, a new file per GUI run)")
     p.add_argument("--duration-s", type=float, help="run length in seconds")
     p.add_argument("--seed", type=int, help="random seed")
     p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 500)")
@@ -46,11 +48,14 @@ def main(argv: list[str] | None = None) -> int:
             cfg = replace(cfg, passenger_count=args.passengers)
         create_allocator(cfg.allocator_method)  # fail early on an unknown method
         if args.headless:
-            summary = run_headless(cfg, args.out)
+            used = effective_delay_ms(cfg)
+            if used < cfg.delay_ms:
+                print(f"note: delay shortened to {used / 1000:g} s to fit the day")
+            summary = run_headless(cfg, args.out or "results.csv")
             print(
                 f"served {summary['count']} calls, mean wait {summary['mean_ms'] / 1000:.1f} s, "
                 f"max wait {summary['max_ms'] / 1000:.1f} s, "
-                f"{summary['passengers_finished']}/{summary['passenger_total']} passengers -> {args.out}"
+                f"{summary['passengers_finished']}/{summary['passenger_total']} passengers -> {args.out or 'results.csv'}"
             )
         else:
             from .gui import run_gui  # imported here so headless never needs pygame

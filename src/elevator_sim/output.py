@@ -1,6 +1,8 @@
 """Result CSV: one row per served call."""
 from __future__ import annotations
 
+from datetime import datetime
+
 from .models import ServedCall
 
 HEADER = "id,call_time,src,dst,elevator_id,arrival_time,waiting_time,passenger_id,leg"
@@ -20,3 +22,8 @@ def write_csv(served: list[ServedCall], path: str) -> None:
         )
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write("\n".join(lines) + "\n")
+
+
+def result_path(algorithm_key: str, now: datetime) -> str:
+    """A fresh CSV name per GUI run, so a later run never overwrites an earlier one."""
+    return f"results_{algorithm_key}_{now:%Y%m%d-%H%M%S}.csv"

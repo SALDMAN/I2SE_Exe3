@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+from datetime import datetime
 
 import pygame
 
@@ -10,8 +11,10 @@ from .call_picker import CallPicker
 from .config import SimulationConfig
 from .engine import SimulationEngine
 from .gui_layout import floor_row_top, y_to_floor
-from .output import write_csv
+from .output import result_path, write_csv
 from .pacing import Pacer
+from .settings_form import StartForm
+from .start_screen import StartScreen
 
 WIDTH, HEIGHT = 1000, 720
 TOP, AREA_H = 8, 704  # building area: y from TOP to TOP + AREA_H
@@ -51,7 +54,8 @@ class Gui:
         self.picker = CallPicker(cfg.floors, random.Random(cfg.seed + 1))
         self.speed = cfg.speed
         self.paused = False
-        self.quit_requested = False
+        self.quit_requested = False  # the window was closed: leave the whole app
+        self.end_requested = False  # the run is over: back to the start screen
         self._row = AREA_H // cfg.floors
         self._col_w = max(20, min(56, (BUILD_W - LABEL_W - 170) // cfg.elevator_count))
 
@@ -82,13 +86,13 @@ class Gui:
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
-            self.quit_requested = True
+            self.quit_requested = self.end_requested = True
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 if self.picker.source is not None:
                     self.picker.cancel()
                 else:
-                    self.quit_requested = True
+                    self.end_requested = True
             elif event.key == pygame.K_SPACE:
                 self.paused = not self.paused
                 self.pacer.set_paused(self.paused)
@@ -119,14 +123,17 @@ class Gui:
     def run_frame(self, dt_s: float) -> None:
         for _ in range(self.pacer.advance(dt_s)):
             self.engine.step()
+        if self.engine.now_ms >= self.cfg.duration_ms:
+            self.end_requested = True
         self.draw()
 
-    def finish(self) -> None:
-        """Serve the remaining calls (no waiting), then write the CSV."""
+    def finish(self) -> dict:
+        """Serve the remaining calls (no waiting), write the CSV and return the run summary."""
         try:
             self.engine.drain()
         finally:
             write_csv(self.engine.served(), self.out_path)
+        return self.engine.run_summary()
 
     # -- drawing ---------------------------------------------------------
     def _text(self, s: str, pos: tuple[int, int], color=TEXT, small=False) -> None:
@@ -210,7 +217,7 @@ class Gui:
             self._text(line, (PANEL_X, 16 + i * 24))
         self._text("Click a floor to add a call. Purple dots wait for a car,", (PANEL_X, 196), DIM, small=True)
         self._text("blue dots rest on the floor; dots in a car are riders.", (PANEL_X, 210), DIM, small=True)
-        self._text("Space: pause   Up/Down: speed   Esc: cancel/quit", (PANEL_X, 228), DIM, small=True)
+        self._text("Space: pause   Up/Down: speed   Esc: cancel/end run", (PANEL_X, 228), DIM, small=True)
         if self.picker.source is not None:
             self._text(f"Call from floor {self.picker.source} to:", (PANEL_X, MENU_Y), TEXT)
             for rect, action in self.menu_buttons():
@@ -221,18 +228,49 @@ class Gui:
                 self.screen.blit(img, img.get_rect(center=rect.center))
 
 
-def run_gui(cfg: SimulationConfig, out_path: str = "results.csv", max_frames: int | None = None) -> None:
-    gui = Gui(cfg, out_path)
+def run_gui(cfg: SimulationConfig, out_path: str | None = None, max_frames: int | None = None) -> None:
+    """Start screen -> run -> start screen with the results, until the window is closed or Esc is
+    pressed on the start screen. Each run writes out_path, or a fresh results_<algorithm>_<time>.csv."""
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption("Elevator simulation")
+    algorithm = cfg.allocator_method
+    form = StartForm(cfg, algorithm)
+    start = StartScreen(screen, form)
     clock = pygame.time.Clock()
     frames = 0
+    gui: Gui | None = None
     try:
-        while not gui.quit_requested and (max_frames is None or frames < max_frames):
-            for event in pygame.event.get():
-                gui.handle_event(event)
-            gui.run_frame(clock.tick(60) / 1000)
+        while max_frames is None or frames < max_frames:
+            events = pygame.event.get()
+            if gui is None:
+                for event in events:
+                    start.handle_event(event)
+                if start.quit_requested:
+                    break
+                if start.start_requested:
+                    run_cfg = form.build()
+                    path = out_path or result_path(run_cfg.allocator_method, datetime.now())
+                    gui = Gui(run_cfg, path)
+                    continue
+                start.draw()
+                clock.tick(60)
+            else:
+                for event in events:
+                    gui.handle_event(event)
+                if gui.end_requested:
+                    finished, leave = gui, gui.quit_requested
+                    gui = None
+                    summary = finished.finish()
+                    if leave:
+                        break
+                    start = StartScreen(screen, form, summary, finished.out_path)
+                    continue
+                gui.run_frame(clock.tick(60) / 1000)
             frames += 1
     finally:
         try:
-            gui.finish()
+            if gui is not None:
+                gui.finish()
         finally:
             pygame.quit()

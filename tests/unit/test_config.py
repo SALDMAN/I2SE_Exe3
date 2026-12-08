@@ -130,3 +130,9 @@ def test_day_too_short_for_the_start_offset_is_rejected():
 
 def test_zero_delay_is_valid():
     assert effective_delay_ms(replace(default_config(), delay_ms=0)) == 0
+
+
+def test_no_passengers_means_no_schedule_to_fit():
+    c = replace(default_config(), passenger_count=0, duration_ms=2000)
+    assert effective_delay_ms(c) == c.delay_ms
+    validate_config(c)

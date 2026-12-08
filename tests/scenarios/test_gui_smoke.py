@@ -20,6 +20,9 @@ def click(gui, pos):
 
 def test_run_gui_for_a_few_frames_writes_csv(tmp_path):
     out = tmp_path / "r.csv"
+    pygame.init()
+    pygame.event.clear()
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, unicode=""))
     run_gui(default_config(), out_path=str(out), max_frames=20)
     assert out.read_text().startswith("id,call_time")
 
@@ -46,14 +49,14 @@ def test_random_button_adds_a_call(tmp_path):
     gui.finish()
 
 
-def test_escape_cancels_then_quits(tmp_path):
+def test_escape_cancels_then_ends_the_run(tmp_path):
     gui = Gui(CFG, str(tmp_path / "r.csv"))
     esc = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
     click(gui, gui.floor_click_pos(2))
     gui.handle_event(esc)
-    assert gui.picker.source is None and not gui.quit_requested
+    assert gui.picker.source is None and not gui.end_requested
     gui.handle_event(esc)
-    assert gui.quit_requested
+    assert gui.end_requested and not gui.quit_requested
 
 
 def test_space_pauses_the_clock(tmp_path):
@@ -143,6 +146,9 @@ def test_gui_stalled_drain_still_writes_csv(monkeypatch, tmp_path):
 
     monkeypatch.setattr(engine_module, "_DRAIN_LIMIT_MS", 1000)
     out = tmp_path / "r.csv"
+    pygame.init()
+    pygame.event.clear()
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, unicode=""))
     with pytest.raises(RuntimeError):
         run_gui(default_config(), out_path=str(out), max_frames=5)
     assert out.read_text().startswith("id,call_time")
@@ -156,3 +162,43 @@ def test_floor_totals_count_waiting_and_resting_passengers(tmp_path):
     totals = gui.floor_totals()
     assert any(w > 0 for w, _ in totals.values()) and any(r > 0 for _, r in totals.values())
     gui.finish()
+
+
+def test_escape_ends_the_run_without_quitting(tmp_path):
+    gui = Gui(CFG, str(tmp_path / "r.csv"))
+    gui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert gui.end_requested and not gui.quit_requested
+
+
+def test_window_close_ends_the_run_and_quits(tmp_path):
+    gui = Gui(CFG, str(tmp_path / "r.csv"))
+    gui.handle_event(pygame.event.Event(pygame.QUIT))
+    assert gui.end_requested and gui.quit_requested
+
+
+def test_run_ends_by_itself_at_the_end_of_the_day(tmp_path):
+    gui = Gui(replace(CFG, duration_ms=2000), str(tmp_path / "r.csv"))
+    for _ in range(100):
+        gui.run_frame(0.1)
+        if gui.end_requested:
+            break
+    assert gui.end_requested
+
+
+def test_finish_returns_the_run_summary(tmp_path):
+    gui = Gui(CFG, str(tmp_path / "r.csv"))
+    summary = gui.finish()
+    assert summary["passenger_mean_ms"] is None and summary["passenger_total"] == 0
+
+
+def post(k, ch=""):
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=k, unicode=ch))
+
+
+def test_run_gui_start_run_end_run_then_quit(tmp_path):
+    out = tmp_path / "r.csv"
+    pygame.init()
+    pygame.event.clear()
+    post(pygame.K_RETURN)  # start screen: start
+    run_gui(replace(default_config(), passenger_count=0), out_path=str(out), max_frames=3)
+    assert out.read_text().startswith("id,call_time")

@@ -26,3 +26,11 @@ def test_csv_ordered_by_id(tmp_path):
     rows = p.read_text().splitlines()[1:]
     assert [r.split(",")[0] for r in rows] == ["0", "1", "2"]
     assert rows[1] == "1,0.5,0,5,0,18.0,17.5,-1,0"
+
+
+def test_result_path_names_algorithm_and_time():
+    from datetime import datetime
+
+    from elevator_sim.output import result_path
+
+    assert result_path("round_robin", datetime(2026, 12, 8, 14, 30, 5)) == "results_round_robin_20261208-143005.csv"
