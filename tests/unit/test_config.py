@@ -147,3 +147,14 @@ def test_parking_rejects_other_values(tmp_path):
     with pytest.raises(ConfigError) as e:
         load_config(write(tmp_path, {"elevators": {"parking": "roof"}}))
     assert "elevators.parking" in str(e.value)
+
+
+def test_pattern_defaults_to_burst_and_accepts_rush(tmp_path):
+    assert default_config().pattern == "burst"
+    assert load_config(write(tmp_path, {"passengers": {"pattern": "rush"}})).pattern == "rush"
+
+
+def test_pattern_rejects_other_values(tmp_path):
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, {"passengers": {"pattern": "night"}}))
+    assert "passengers.pattern" in str(e.value)

@@ -37,6 +37,7 @@ class SimulationConfig:
     moves: int = 4
     delay_ms: int = 300_000
     max_start_delay_ms: int = 10000
+    pattern: str = "burst"  # "burst": everyone starts at once; "rush": morning, lunch and evening peaks
     parking: str = "none"  # "none": an idle car stays put; "lobby": it drives to floor 0
 
 
@@ -90,6 +91,7 @@ _SPEC = {
         "moves": ("moves", "int", 2, None),
         "delay_s": ("delay_ms", "num", 0, _to_ms),
         "max_start_delay_s": ("max_start_delay_ms", "num", 0, _to_ms),
+        "pattern": ("pattern", "str", None, None),
     },
     "allocator": {"method": ("allocator_method", "str", None, None)},
 }
@@ -159,6 +161,8 @@ def effective_delay_ms(cfg: SimulationConfig) -> int:
 
 
 def validate_config(cfg: SimulationConfig) -> None:
+    if cfg.pattern not in ("burst", "rush"):
+        raise ConfigError(f"passengers.pattern: must be 'burst' or 'rush', got {cfg.pattern!r}")
     if cfg.parking not in ("none", "lobby"):
         raise ConfigError(f"elevators.parking: must be 'none' or 'lobby', got {cfg.parking!r}")
     check_passenger_count(cfg.passenger_count)

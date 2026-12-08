@@ -12,6 +12,16 @@ class Passenger:
     id: int
     floors: tuple[int, ...]  # floors[0] == floors[-1] == 0; consecutive floors differ
     delays_ms: tuple[int, ...]  # delays_ms[i] is the wait before move i (floors[i] -> floors[i+1])
+    at_ms: tuple[int, ...] | None = None  # rush pattern: the time of day each move is scheduled for
+
+
+# Rush pattern: windows as percentages of the day (morning, lunch, evening), triangular peaks.
+MORNING, LUNCH, EVENING = (0, 20), (40, 55), (78, 95)
+
+
+def _in_window(rng: random.Random, cfg: SimulationConfig, window: tuple[int, int]) -> int:
+    lo, hi = cfg.duration_ms * window[0] // 100, cfg.duration_ms * window[1] // 100
+    return min(hi, max(lo, int(rng.triangular(lo, hi, (lo + hi) / 2))))
 
 
 def generate_passengers(cfg: SimulationConfig) -> list[Passenger]:
@@ -30,6 +40,13 @@ def generate_passengers(cfg: SimulationConfig) -> list[Passenger]:
                 f = rng.randint(1, cfg.floors - 1)
             floors.append(f)
         floors.append(0)
+        if cfg.pattern == "rush":
+            at = [_in_window(rng, cfg, MORNING)]
+            at += sorted(_in_window(rng, cfg, LUNCH) for _ in range(moves - 2))
+            at.append(_in_window(rng, cfg, EVENING))
+            delays = [at[0]] + [b - a for a, b in zip(at, at[1:])]
+            people.append(Passenger(pid, tuple(floors), tuple(delays), tuple(at)))
+            continue
         delays = [rng.randint(0, cfg.max_start_delay_ms)]
         delays += [rng.randint(lo, hi) for _ in range(moves - 1)]
         people.append(Passenger(pid, tuple(floors), tuple(delays)))
@@ -41,7 +58,9 @@ class Population:
 
     def __init__(self, passengers: list[Passenger]) -> None:
         self._by_id = {p.id: p for p in passengers}
-        self._next_ms: dict[int, int | None] = {p.id: p.delays_ms[0] for p in passengers}
+        self._next_ms: dict[int, int | None] = {
+            p.id: p.at_ms[0] if p.at_ms else p.delays_ms[0] for p in passengers
+        }
         self._leg: dict[int, int] = {p.id: 0 for p in passengers}
         self._finished: set[int] = set()
 
@@ -85,6 +104,9 @@ class Population:
             return
         if leg + 1 < len(p.delays_ms):
             self._leg[passenger_id] = leg + 1
-            self._next_ms[passenger_id] = arrival_ms + p.delays_ms[leg + 1]
+            if p.at_ms:  # scheduled time of day, but never before the passenger has arrived
+                self._next_ms[passenger_id] = max(arrival_ms, p.at_ms[leg + 1])
+            else:
+                self._next_ms[passenger_id] = arrival_ms + p.delays_ms[leg + 1]
         else:
             self._finished.add(passenger_id)
