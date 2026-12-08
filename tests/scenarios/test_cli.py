@@ -134,3 +134,12 @@ def test_speed_and_acceleration_flags_change_the_run_and_are_validated(tmp_path,
     for flag in ("--max-speed", "--acceleration"):
         assert main(["--headless", flag, "0"]) == 2
         assert flag in capsys.readouterr().err
+
+
+def test_passengers_flag_accepts_20000_and_rejects_more(capsys):
+    from elevator_sim.config import check_passenger_count, ConfigError
+    import pytest
+
+    check_passenger_count(20000)
+    with pytest.raises(ConfigError):
+        check_passenger_count(20001)

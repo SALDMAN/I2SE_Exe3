@@ -28,8 +28,8 @@ def test_defaults_round_trip():
 @pytest.mark.parametrize(
     "key,text",
     [
-        ("passengers", "9"), ("passengers", "501"), ("moves", "1"), ("delay_s", "-1"),
-        ("floors", "65"), ("floors", "1"), ("elevators", "11"), ("elevators", "0"),
+        ("passengers", "9"), ("passengers", "20001"), ("moves", "1"), ("delay_s", "-1"),
+        ("floors", "65"), ("floors", "1"), ("elevators", "31"), ("elevators", "0"),
         ("capacity", "21"), ("capacity", "0"), ("seed", "abc"), ("day_s", ""), ("day_s", "0"),
         ("moves", "2.5"),
     ],
@@ -128,3 +128,8 @@ def test_speed_and_acceleration_are_validated_by_name(key, bad):
     with pytest.raises(FormError) as e:
         f.build()
     assert {"speed_mps": "speed", "accel_mps2": "acceleration"}[key] in str(e.value).lower()
+
+
+def test_the_largest_allowed_passengers_and_elevators_build():
+    cfg = form(passengers="20000", elevators="30").build()
+    assert (cfg.passenger_count, cfg.elevator_count) == (20000, 30)

@@ -70,7 +70,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
 - Building with several elevators, moving with acceleration and door timing
 - A start screen to choose the algorithm (Stupid = round robin, Smart v1, Smart v2) and set passengers, tasks per schedule, delay between moves, floors, day length, elevators, passengers per elevator and the seed
-- 10 to 500 passengers with seeded random schedules: every schedule has the same number of moves, one base delay between them (each gap varies by up to 5%), and ends at least 5% of the day before the day ends (delays are shortened to fit); plus click-to-add calls in the GUI
+- 10 to 20000 passengers with seeded random schedules: every schedule has the same number of moves, one base delay between them (each gap varies by up to 5%), and ends at least 5% of the day before the day ends (delays are shortened to fit); plus click-to-add calls in the GUI
 - After each run the window returns to the start screen with the average waiting time per passenger
 - Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
 - Pluggable allocation algorithm behind one interface
@@ -135,3 +135,5 @@ Start screen: pick the algorithm, click a field and type (Tab moves on, Enter st
 | Testing and documentation | _to be filled in_ |
 
 **Elevator speed and acceleration** are settings (`elevators.max_speed_mps`, default 2, and `elevators.acceleration_mps2`, default 1, in the config file), editable on the start screen as "Top speed" and "Acceleration" (above 0, at most 10) and with `--max-speed` and `--acceleration`. The motion model, Smart v1's estimate and Smart v2's replay all read them, so every algorithm sees the same elevator.
+
+**Limits:** up to 20000 passengers and 30 elevators. Run time grows faster than linearly with the passenger count (4 elevators, 500 passengers: Stupid 2 s, Smart v2 16 s; 10 elevators, 2000 passengers: Stupid 15 s, Smart v2 about 400 s), so the largest runs are slow, especially with Smart v1 or v2. With many elevators the live view draws plain coloured bars without labels.

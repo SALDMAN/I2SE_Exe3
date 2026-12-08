@@ -32,7 +32,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--max-speed", type=float, help="elevator top speed in m/s (above 0)")
     p.add_argument("--acceleration", type=float, help="elevator acceleration in m/s^2 (above 0)")
     p.add_argument("--seed", type=int, help="random seed")
-    p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 500)")
+    p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 20000)")
     return p
 
 

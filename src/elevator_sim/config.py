@@ -51,9 +51,13 @@ def default_config() -> SimulationConfig:
     )
 
 
+MAX_PASSENGERS = 20_000
+MAX_ELEVATORS = 30
+
+
 def check_passenger_count(count: int) -> None:
-    if count != 0 and not 10 <= count <= 500:
-        raise ConfigError(f"passengers.count: must be 0 or between 10 and 500, got {count!r}")
+    if count != 0 and not 10 <= count <= MAX_PASSENGERS:
+        raise ConfigError(f"passengers.count: must be 0 or between 10 and {MAX_PASSENGERS}, got {count!r}")
 
 
 def _to_ms(seconds: float) -> int:

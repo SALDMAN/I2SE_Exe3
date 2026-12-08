@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 
 from .allocation import algorithm_options
 from .config import (
-    ConfigError, SimulationConfig, check_passenger_count, effective_delay_ms, validate_config,
+    MAX_ELEVATORS, MAX_PASSENGERS, ConfigError, SimulationConfig, check_passenger_count, effective_delay_ms, validate_config,
 )
 
 
@@ -24,12 +24,12 @@ class FieldSpec:
 
 
 FIELDS: tuple[FieldSpec, ...] = (
-    FieldSpec("passengers", "Passengers", "int", 0, 500),
+    FieldSpec("passengers", "Passengers", "int", 0, MAX_PASSENGERS),
     FieldSpec("moves", "Tasks per schedule", "int", 2, 100),
     FieldSpec("delay_s", "Delay between moves (s)", "num", 0, None),
     FieldSpec("floors", "Floors", "int", 2, 64),
     FieldSpec("day_s", "Day length (s)", "num", 0, None, exclusive_min=True),
-    FieldSpec("elevators", "Elevators", "int", 1, 10),
+    FieldSpec("elevators", "Elevators", "int", 1, MAX_ELEVATORS),
     FieldSpec("capacity", "Passengers per elevator", "int", 1, 20),
     FieldSpec("speed_mps", "Top speed (m/s)", "num", 0, 10, exclusive_min=True),
     FieldSpec("accel_mps2", "Acceleration (m/s²)", "num", 0, 10, exclusive_min=True),
@@ -85,7 +85,7 @@ class StartForm:
         try:
             check_passenger_count(int(parsed["passengers"]))
         except ConfigError:
-            raise FormError(f"{FIELDS[0].label}: must be 0 or between 10 and 500") from None
+            raise FormError(f"{FIELDS[0].label}: must be 0 or between 10 and {MAX_PASSENGERS}") from None
         cfg = replace(
             self.base,
             passenger_count=int(parsed["passengers"]),
