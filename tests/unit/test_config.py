@@ -165,3 +165,20 @@ def test_reassign_flag(tmp_path):
     with pytest.raises(ConfigError) as e:
         load_config(write(tmp_path, {"allocator": {"reassign": "yes"}}))
     assert "allocator.reassign" in str(e.value)
+
+
+def test_rush_days_are_not_rejected_for_the_burst_start_offset():
+    c = replace(default_config(), pattern="rush", duration_ms=5_000)
+    assert effective_delay_ms(c) == c.delay_ms
+    validate_config(c)
+
+
+def test_shipped_config_file_loads_and_lists_every_setting():
+    import pathlib
+
+    path = pathlib.Path(__file__).resolve().parents[2] / "config" / "simulation.json"
+    data = json.loads(path.read_text())
+    assert data["elevators"]["parking"] == "none"
+    assert data["passengers"]["pattern"] == "burst"
+    assert data["allocator"]["reassign"] is False
+    assert load_config(str(path)) == default_config()

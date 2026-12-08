@@ -56,16 +56,16 @@ class StartScreen:
         }
 
     def parking_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 240, 30)
+        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 200, 30)
 
     def delay_hint(self) -> str | None:
         return "ignored in rush hours" if self.form.rush else None
 
     def pattern_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X + 250, FIELD_Y + len(FIELDS) * ROW_H + 6, 190, 30)
+        return pygame.Rect(FIELD_X + 210, FIELD_Y + len(FIELDS) * ROW_H + 6, 170, 30)
 
     def reassign_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X + 450, FIELD_Y + len(FIELDS) * ROW_H + 6, 190, 30)
+        return pygame.Rect(FIELD_X + 390, FIELD_Y + len(FIELDS) * ROW_H + 6, 180, 30)
 
     def start_rect(self) -> pygame.Rect:
         return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 56, 200, 44)
@@ -151,7 +151,7 @@ class StartScreen:
             self._text(note, (FIELD_X + LABEL_W + BOX_W + 14, self.field_rects()["delay_s"].y + 8), NOTE, small=True)
         park = self.parking_rect()
         pygame.draw.rect(self.screen, CHOSEN if self.form.parking else BUTTON, park, border_radius=4)
-        label = "Park idle cars at lobby: " + ("on" if self.form.parking else "off")
+        label = "Park at lobby: " + ("on" if self.form.parking else "off")
         img = self._small.render(label, True, TEXT)
         self.screen.blit(img, img.get_rect(center=park.center))
         pat = self.pattern_rect()

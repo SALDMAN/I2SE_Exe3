@@ -65,3 +65,8 @@ def test_cli_compare_errors_name_the_option(capsys):
     ]:
         assert main(argv) == 2
         assert name in capsys.readouterr().err
+
+
+def test_compare_rejects_a_zero_elevator_count(capsys):
+    assert main(["--compare", "--elevators-list", "0", "--passengers-list", "10", "--seeds", "1"]) == 2
+    assert "--elevators-list" in capsys.readouterr().err

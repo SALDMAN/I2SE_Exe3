@@ -60,10 +60,10 @@ class Elevator:
             before = self._phase
             self._stop_mid_trip(call, now_ms)
             if self._parking:
-                if self._phase is before:
+                if self._phase is not before or call.src == before[4]:
+                    self._parking = False  # picked up on the way, or a lobby call: no stop needed
+                elif self._phase is before:
                     self._retarget_parking(now_ms)
-                else:
-                    self._parking = False  # shortened to this pickup: no longer parking
 
     def _stop_mid_trip(self, call: Call, now_ms: int) -> None:
         """Shorten the current trip to stop at this pickup floor, if the car can still brake for it."""

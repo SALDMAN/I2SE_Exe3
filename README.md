@@ -53,7 +53,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
    Under rush traffic Smart v2 is again the best (about 5% better than Stupid with parking off). Smart v1 is slightly worse than Stupid there. Parking helps Smart v1 and the low-load cases (quiet stretches between the peaks) and is about neutral for the others. The default is still the burst pattern with parking off.
 
-   **Re-assigning waiting calls** (`--reassign`, or the start-screen toggle; off by default; Smart v1 and v2) lets the algorithm hand a call that has not been picked up yet to a clearly better car (it must save at least 5 s; the 12 longest-waiting calls are reconsidered every 5 s). Smart v2, 8 scenarios, average wait per passenger in seconds:
+   **Re-assigning waiting calls** (`--reassign`, or the start-screen toggle; off by default; only Smart v2 uses it, the toggle does nothing for the other two) lets the algorithm hand a call that has not been picked up yet to a clearly better car (it must save at least 5 s; the 12 longest-waiting calls are reconsidered every 5 s). Smart v2, 8 scenarios, average wait per passenger in seconds:
 
    | | no re-assign | re-assign |
    | --- | --- | --- |

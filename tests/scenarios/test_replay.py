@@ -138,3 +138,29 @@ def test_replay_matches_the_engine_with_lobby_parking():
         actual = {s.call.id: s.arrival_ms for s in engine.served()}
         assert {i: actual[i] for i in predicted} == predicted, f"trial {trial}"
     assert mid_parking >= 40  # the scenarios really do catch cars mid parking trip
+
+
+def test_a_lobby_call_does_not_make_a_parking_car_stop_on_the_way():
+    cfg = replace(CFG0, parking="lobby")
+    rec = Recorder()
+    engine = SimulationEngine(cfg, rec)
+    engine.add_call(9, 10)
+    for _ in range(5000):
+        if engine.snapshots()[0].parking:
+            break
+        engine.step()
+    for _ in range(40):  # two seconds into the parking trip
+        engine.step()
+    engine.add_call(0, 5)
+    call, snaps, now = rec.seen[-1]
+    predicted = CarReplay(cfg).arrivals(snaps[0], now, extra=call)
+    floors = set()
+    for _ in range(40000):
+        floors.add(engine.snapshots()[0].floor)
+        if len(engine.served()) == 2:
+            break
+        engine.step()
+    assert floors <= {10, 0, 5}  # straight to the lobby: no stop in between
+    engine.drain()
+    actual = {s.call.id: s.arrival_ms for s in engine.served()}
+    assert {i: actual[i] for i in predicted} == predicted

@@ -126,3 +126,9 @@ def test_clicking_the_reassign_toggle_flips_it():
     ss.draw()
     for other in (ss.parking_rect(), ss.pattern_rect()):
         assert not ss.reassign_rect().colliderect(other)
+
+
+def test_toggles_stay_clear_of_the_results_column():
+    ss = make()
+    for rect in (ss.parking_rect(), ss.pattern_rect(), ss.reassign_rect()):
+        assert rect.right <= 650

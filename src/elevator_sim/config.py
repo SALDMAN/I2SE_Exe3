@@ -157,8 +157,8 @@ def effective_delay_ms(cfg: SimulationConfig) -> int:
     Sized for the worst case (largest start offset, every gap at the top of the jitter band) so no
     schedule's last planned call is later than 95% of the day.
     """
-    if cfg.passenger_count == 0:
-        return cfg.delay_ms  # no schedules, nothing to fit
+    if cfg.passenger_count == 0 or cfg.pattern == "rush":
+        return cfg.delay_ms  # no schedules, or call times do not depend on the delay
     limit = cfg.duration_ms * (100 - END_MARGIN_PERCENT) // 100
     if limit < cfg.max_start_delay_ms:
         raise ConfigError("run.duration_s: too short for the schedule start offset")

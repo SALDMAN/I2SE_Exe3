@@ -68,6 +68,9 @@ def _run_compare(args, cfg: SimulationConfig) -> int:
     elevators = _int_list("--elevators-list", args.elevators_list, [cfg.elevator_count])
     for n in counts:
         check_passenger_count(n)
+    for n in elevators:
+        if n < 1:
+            raise ValueError(f"--elevators-list: elevator counts must be at least 1, got {n}")
     rows = run_compare(cfg, algorithms, seeds, counts, elevators)
     print(format_table(rows))
     if args.out:

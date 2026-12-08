@@ -71,7 +71,7 @@ class CarReplay:
             ):
                 f = s
                 t = now_ms - e.trip_elapsed_ms + motion.travel_ms(abs(s - start))
-            elif e.parking:
+            elif e.parking and s != target:  # a lobby call needs no stop on the way
                 # A parking car stops at the first floor it can still brake for, then turns to the call.
                 stop = motion.first_brakable_stop(start, target, e.trip_elapsed_ms)
                 if stop is not None:
