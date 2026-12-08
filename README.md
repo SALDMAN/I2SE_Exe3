@@ -49,7 +49,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
    | | Stupid | Smart v1 | Smart v2 |
    | --- | --- | --- | --- |
    | rush, parking off | 638 | 657 | 607 |
-   | rush, parking at the lobby | 640 | 634 | 613 |
+   | rush, parking at the lobby | 642 | 633 | 612 |
 
    Under rush traffic Smart v2 is again the best (about 5% better than Stupid with parking off). Smart v1 is slightly worse than Stupid there. Parking helps Smart v1 and the low-load cases (quiet stretches between the peaks) and is about neutral for the others. The default is still the burst pattern with parking off.
 
