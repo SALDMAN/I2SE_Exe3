@@ -96,10 +96,23 @@ class Elevator:
                 covered = self._motion.progress(abs(dst - src), self._now - self._phase_start)
                 position = src + covered * _sign(dst - src)
         self._prune()
+        settle_floor, settle_in, opening_in = self._floor, 0, None
+        trip_from, trip_elapsed = None, 0
+        if self._phase is not None:
+            remaining = self._phase_start + self._phase[1] - self._now
+            last = self._plan[-1] if self._plan else self._phase
+            settle_floor = last[4]
+            settle_in = remaining + sum(p[1] for p in self._plan)
+            if self._phase[5] == _OPENED:
+                opening_in = remaining
+            if self._phase[0] == "moving":
+                trip_from, trip_elapsed = self._phase[3], self._now - self._phase_start
         return ElevatorSnapshot(
             id=self.id, floor=self._floor, position=position, state=state,
             doors_open=doors, direction=self._direction, capacity=self._capacity,
             riders=tuple(self._riders), queue=tuple(self._assigned),
+            settle_floor=settle_floor, settle_in_ms=settle_in, opening_in_ms=opening_in,
+            trip_from_floor=trip_from, trip_elapsed_ms=trip_elapsed,
         )
 
     # -- decisions -------------------------------------------------------
