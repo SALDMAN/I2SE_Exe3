@@ -56,6 +56,7 @@ class StartForm:
         self.base = base
         self.algorithm = algorithm
         self.parking = base.parking == "lobby"
+        self.rush = base.pattern == "rush"
         self.values: dict[str, str] = {
             "passengers": str(base.passenger_count),
             "moves": str(base.moves),
@@ -92,6 +93,7 @@ class StartForm:
             seed=int(parsed["seed"]),
             allocator_method=self.algorithm,
             parking="lobby" if self.parking else "none",
+            pattern="rush" if self.rush else "burst",
         )
         try:
             validate_config(cfg)

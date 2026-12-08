@@ -58,6 +58,9 @@ class StartScreen:
     def parking_rect(self) -> pygame.Rect:
         return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 320, 30)
 
+    def pattern_rect(self) -> pygame.Rect:
+        return pygame.Rect(FIELD_X + 330, FIELD_Y + len(FIELDS) * ROW_H + 6, 250, 30)
+
     def start_rect(self) -> pygame.Rect:
         return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 56, 200, 44)
 
@@ -85,7 +88,10 @@ class StartScreen:
                 if rect.collidepoint(event.pos):
                     self._focus(key)
                     return
-            if self.parking_rect().collidepoint(event.pos):
+            if self.pattern_rect().collidepoint(event.pos):
+                self.form.rush = not self.form.rush
+                self._focus(None)
+            elif self.parking_rect().collidepoint(event.pos):
                 self.form.parking = not self.form.parking
                 self._focus(None)
             elif self.start_rect().collidepoint(event.pos):
@@ -139,6 +145,11 @@ class StartScreen:
         label = "Park idle cars at the lobby: " + ("on" if self.form.parking else "off")
         img = self._small.render(label, True, TEXT)
         self.screen.blit(img, img.get_rect(center=park.center))
+        pat = self.pattern_rect()
+        pygame.draw.rect(self.screen, CHOSEN if self.form.rush else BUTTON, pat, border_radius=4)
+        label = "Traffic: " + ("rush hours" if self.form.rush else "burst")
+        img = self._small.render(label, True, TEXT)
+        self.screen.blit(img, img.get_rect(center=pat.center))
         start = self.start_rect()
         pygame.draw.rect(self.screen, START, start, border_radius=6)
         img = self._font.render("Start", True, TEXT)

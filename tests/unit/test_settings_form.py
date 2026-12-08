@@ -96,3 +96,10 @@ def test_parking_toggle_builds_into_the_config():
     assert f.build().parking == "lobby"
     f.parking = False
     assert f.build().parking == "none"
+
+
+def test_rush_toggle_builds_into_the_config():
+    f = StartForm(default_config())
+    assert f.build().pattern == "burst"
+    f.rush = True
+    assert f.build().pattern == "rush"

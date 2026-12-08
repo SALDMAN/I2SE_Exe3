@@ -97,3 +97,14 @@ def test_clicking_the_parking_toggle_flips_it():
     click(ss, ss.parking_rect().center)
     assert ss.form.parking is before
     ss.draw()
+
+
+def test_clicking_the_traffic_toggle_flips_it():
+    ss = make()
+    assert ss.form.rush is False
+    click(ss, ss.pattern_rect().center)
+    assert ss.form.rush is True
+    ss.draw()
+    click(ss, ss.pattern_rect().center)
+    assert ss.form.rush is False
+    assert not ss.pattern_rect().colliderect(ss.parking_rect())

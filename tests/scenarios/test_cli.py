@@ -98,3 +98,19 @@ def test_parking_flag_changes_the_run_and_is_validated(tmp_path, capsys):
 def test_compare_accepts_parking(tmp_path):
     argv = ["--compare", "--parking", "lobby", "--passengers-list", "10", "--seeds", "1", "--duration-s", "600"]
     assert main(argv) == 0
+
+
+def test_pattern_flag_changes_the_run_and_is_validated(tmp_path, capsys):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    common = ["--headless", "--duration-s", "1800", "--passengers", "20", "--pattern"]
+    assert main(common + ["burst", "--out", str(a)]) == 0
+    assert main(common + ["rush", "--out", str(b)]) == 0
+    assert a.read_text() != b.read_text()
+    capsys.readouterr()
+    assert main(["--headless", "--pattern", "night"]) == 2
+    assert "--pattern" in capsys.readouterr().err
+
+
+def test_compare_accepts_pattern(tmp_path):
+    argv = ["--compare", "--pattern", "rush", "--passengers-list", "10", "--seeds", "1", "--duration-s", "600"]
+    assert main(argv) == 0
