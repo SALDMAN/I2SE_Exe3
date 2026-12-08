@@ -30,6 +30,7 @@ class Elevator:
         self._riders: list[Call] = []
         self._assigned: list[Call] = []  # assigned to this elevator and still waiting
         self._phase: tuple | None = None
+        self._parking = False  # the current trip is a parking trip to the lobby
         self._plan: deque[tuple] = deque()  # phases queued behind the current one
         self._phase_start = 0
         self._now = 0
@@ -45,7 +46,13 @@ class Elevator:
         if self._phase is None:
             self._at_floor(now_ms)
         elif self._phase[0] == "moving":
+            before = self._phase
             self._stop_mid_trip(call, now_ms)
+            if self._parking:
+                if self._phase is before:
+                    self._retarget_parking(now_ms)
+                else:
+                    self._parking = False  # shortened to this pickup: no longer parking
 
     def _stop_mid_trip(self, call: Call, now_ms: int) -> None:
         """Shorten the current trip to stop at this pickup floor, if the car can still brake for it."""
@@ -61,6 +68,14 @@ class Elevator:
         if elapsed > self._motion.brake_onset_ms(abs(f - start)):
             return  # too late to stop there; served on a later pass
         self._phase = ("moving", self._motion.travel_ms(abs(f - start)), False, start, f, _ARRIVED)
+
+    def _retarget_parking(self, now_ms: int) -> None:
+        """A call came in during a parking trip: stop at the first floor the car can brake for."""
+        _, _, _, start, target, _ = self._phase
+        f = self._motion.first_brakable_stop(start, target, now_ms - self._phase_start)
+        if f is not None:
+            self._phase = ("moving", self._motion.travel_ms(abs(f - start)), False, start, f, _ARRIVED)
+            self._parking = False
 
     def next_event_ms(self) -> int | None:
         if self._phase is None:
@@ -152,6 +167,7 @@ class Elevator:
     def _at_floor(self, at: int) -> None:
         """Settled on a floor with doors closed: open for a stop here, or head for the next one."""
         self._prune()
+        self._parking = False
         f = self._floor
         d = self._stop_direction(f)
         if any(r.dst == f for r in self._riders) or self._boardable(f, d):
@@ -160,7 +176,13 @@ class Elevator:
             return
         target = self._next_target()
         if target is None:
-            self._phase = None
+            if self._cfg.parking == "lobby" and f != 0:
+                self._direction = _sign(0 - f)
+                self._parking = True
+                self._phase = ("moving", self._motion.travel_ms(f), False, f, 0, _ARRIVED)
+                self._phase_start = at
+            else:
+                self._phase = None
             return
         duration = self._motion.travel_ms(abs(target - f))
         self._phase = ("moving", duration, False, f, target, _ARRIVED)

@@ -136,3 +136,14 @@ def test_no_passengers_means_no_schedule_to_fit():
     c = replace(default_config(), passenger_count=0, duration_ms=2000)
     assert effective_delay_ms(c) == c.delay_ms
     validate_config(c)
+
+
+def test_parking_defaults_to_none_and_accepts_lobby(tmp_path):
+    assert default_config().parking == "none"
+    assert load_config(write(tmp_path, {"elevators": {"parking": "lobby"}})).parking == "lobby"
+
+
+def test_parking_rejects_other_values(tmp_path):
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, {"elevators": {"parking": "roof"}}))
+    assert "elevators.parking" in str(e.value)

@@ -37,6 +37,7 @@ class SimulationConfig:
     moves: int = 4
     delay_ms: int = 300_000
     max_start_delay_ms: int = 10000
+    parking: str = "none"  # "none": an idle car stays put; "lobby": it drives to floor 0
 
 
 def default_config() -> SimulationConfig:
@@ -71,6 +72,7 @@ _SPEC = {
         "acceleration_mps2": ("acceleration_mps2", "num", 0.0001, None),
         "start_floor": ("start_floor", "int", 0, None),
         "capacity": ("elevator_capacity", "int", 1, None),
+        "parking": ("parking", "str", None, None),
     },
     "doors": {
         "open_s": ("open_ms", "num", 0, _to_ms),
@@ -157,6 +159,8 @@ def effective_delay_ms(cfg: SimulationConfig) -> int:
 
 
 def validate_config(cfg: SimulationConfig) -> None:
+    if cfg.parking not in ("none", "lobby"):
+        raise ConfigError(f"elevators.parking: must be 'none' or 'lobby', got {cfg.parking!r}")
     check_passenger_count(cfg.passenger_count)
     if cfg.start_floor >= cfg.floors:
         raise ConfigError(
