@@ -41,3 +41,4 @@ class ElevatorSnapshot:
     opening_in_ms: int | None = None  # set only while the doors are still opening
     trip_from_floor: int | None = None  # moving cars only: where the current trip began
     trip_elapsed_ms: int = 0  # moving cars only: time since it began
+    parking: bool = False  # the current trip is an idle car driving to the lobby

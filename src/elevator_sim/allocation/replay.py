@@ -71,6 +71,12 @@ class CarReplay:
             ):
                 f = s
                 t = now_ms - e.trip_elapsed_ms + motion.travel_ms(abs(s - start))
+            elif e.parking:
+                # A parking car stops at the first floor it can still brake for, then turns to the call.
+                stop = motion.first_brakable_stop(start, target, e.trip_elapsed_ms)
+                if stop is not None:
+                    f = stop
+                    t = now_ms - e.trip_elapsed_ms + motion.travel_ms(abs(stop - start))
 
         limit = 20 * (len(riders) + len(waiting) + 2)
         for _ in range(limit):

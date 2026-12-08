@@ -107,3 +107,34 @@ def test_replay_matches_the_engine_on_random_single_car_scenarios():
         actual = {s.call.id: s.arrival_ms for s in engine.served()}
         assert predicted, trial
         assert {i: actual[i] for i in predicted} == predicted, f"trial {trial}"
+
+
+def test_replay_matches_the_engine_with_lobby_parking():
+    import random
+
+    mid_parking = 0
+    for trial in range(60):
+        rng = random.Random(1000 + trial)
+        cfg = replace(CFG0, elevator_capacity=rng.randint(1, 5), parking="lobby")
+        rec = Recorder()
+        engine = SimulationEngine(cfg, rec)
+        for _ in range(rng.randint(1, 4)):
+            engine.run_until(engine.now_ms + rng.randint(0, 20_000))
+            src, dst = rng.sample(range(cfg.floors), 2)
+            engine.add_call(src, dst)
+        for _ in range(5000):  # let the car finish its work and set off for the lobby
+            if engine.snapshots()[0].parking:
+                break
+            engine.step()
+        for _ in range(rng.randint(0, 200)):
+            if engine.snapshots()[0].parking:
+                engine.step()
+        src, dst = rng.sample(range(cfg.floors), 2)
+        engine.add_call(src, dst)
+        call, snaps, now = rec.seen[-1]
+        mid_parking += snaps[0].parking
+        predicted = CarReplay(cfg).arrivals(snaps[0], now, extra=call)
+        engine.drain()
+        actual = {s.call.id: s.arrival_ms for s in engine.served()}
+        assert {i: actual[i] for i in predicted} == predicted, f"trial {trial}"
+    assert mid_parking >= 40  # the scenarios really do catch cars mid parking trip

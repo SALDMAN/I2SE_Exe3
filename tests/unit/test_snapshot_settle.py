@@ -57,3 +57,17 @@ def test_moving_car_reports_where_its_trip_began_and_how_long_ago():
 
 def test_a_car_that_is_not_moving_has_no_trip():
     assert snapshot_at(3000).trip_from_floor is None
+
+
+def test_parking_flag_is_set_only_during_a_parking_trip():
+    cfg = replace(CFG0, parking="lobby")
+    rec = Recorder()
+    engine = SimulationEngine(cfg, rec)
+    engine.add_call(9, 10)
+    seen = set()
+    for _ in range(4000):
+        engine.step()
+        s = engine.snapshots()[0]
+        seen.add((s.state, s.parking))
+    assert ("moving", True) in seen and ("moving", False) in seen
+    assert all(not p for state, p in seen if state != "moving")

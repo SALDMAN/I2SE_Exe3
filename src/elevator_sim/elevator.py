@@ -128,6 +128,7 @@ class Elevator:
             riders=tuple(self._riders), queue=tuple(self._assigned),
             settle_floor=settle_floor, settle_in_ms=settle_in, opening_in_ms=opening_in,
             trip_from_floor=trip_from, trip_elapsed_ms=trip_elapsed,
+            parking=self._parking and self._phase is not None and self._phase[0] == "moving",
         )
 
     # -- decisions -------------------------------------------------------
