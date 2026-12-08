@@ -21,6 +21,11 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--out", help="result CSV path (default: results.csv headless, a new file per GUI run)")
     p.add_argument("--duration-s", type=float, help="run length in seconds")
     p.add_argument("--algorithm", help="allocation algorithm: round_robin (stupid) or smart")
+    p.add_argument("--compare", action="store_true", help="run every algorithm over a grid and print a table (headless)")
+    p.add_argument("--algorithms", help="with --compare: comma-separated algorithm keys (default: all)")
+    p.add_argument("--seeds", help="with --compare: comma-separated seeds (default 42,7)")
+    p.add_argument("--passengers-list", help="with --compare: comma-separated passenger counts (default 50,100,200,300)")
+    p.add_argument("--elevators-list", help="with --compare: comma-separated elevator counts (default: the config's)")
     p.add_argument("--seed", type=int, help="random seed")
     p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 500)")
     return p
@@ -36,6 +41,37 @@ def run_headless(cfg: SimulationConfig, out_path: str) -> dict:
     return engine.run_summary()
 
 
+def _int_list(option: str, text: str | None, default: list[int]) -> list[int]:
+    if text is None:
+        return default
+    try:
+        values = [int(x) for x in text.split(",")]
+    except ValueError:
+        raise ValueError(f"{option}: expected comma-separated whole numbers, got {text!r}") from None
+    return values
+
+
+def _run_compare(args, cfg: SimulationConfig) -> int:
+    from .allocation import algorithm_options
+    from .compare import format_table, run_compare, write_compare_csv
+
+    known = [o.key for o in algorithm_options() if o.available]
+    algorithms = known if args.algorithms is None else args.algorithms.split(",")
+    for a in algorithms:
+        if a not in known:
+            raise ValueError(f"--algorithms: unknown algorithm {a!r} (known: {', '.join(known)})")
+    seeds = _int_list("--seeds", args.seeds, [42, 7])
+    counts = _int_list("--passengers-list", args.passengers_list, [50, 100, 200, 300])
+    elevators = _int_list("--elevators-list", args.elevators_list, [cfg.elevator_count])
+    for n in counts:
+        check_passenger_count(n)
+    rows = run_compare(cfg, algorithms, seeds, counts, elevators)
+    print(format_table(rows))
+    if args.out:
+        write_compare_csv(rows, args.out)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -49,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             cfg = replace(cfg, passenger_count=args.passengers)
         if args.algorithm is not None:
             cfg = replace(cfg, allocator_method=args.algorithm)
+        if args.compare:
+            return _run_compare(args, cfg)
         create_allocator(cfg.allocator_method, cfg)  # fail early on an unknown method
         if args.headless:
             used = effective_delay_ms(cfg)
