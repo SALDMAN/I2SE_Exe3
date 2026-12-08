@@ -26,7 +26,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def run_headless(cfg: SimulationConfig, out_path: str) -> dict:
-    engine = SimulationEngine(cfg, create_allocator(cfg.allocator_method))
+    engine = SimulationEngine(cfg, create_allocator(cfg.allocator_method, cfg))
     try:
         engine.run_until(cfg.duration_ms)
         engine.drain()
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.passengers is not None:
             check_passenger_count(args.passengers)
             cfg = replace(cfg, passenger_count=args.passengers)
-        create_allocator(cfg.allocator_method)  # fail early on an unknown method
+        create_allocator(cfg.allocator_method, cfg)  # fail early on an unknown method
         if args.headless:
             used = effective_delay_ms(cfg)
             if used < cfg.delay_ms:

@@ -49,7 +49,7 @@ class Gui:
         self._small = pygame.font.Font(None, 17)
         self.cfg = cfg
         self.out_path = out_path
-        self.engine = SimulationEngine(cfg, create_allocator(cfg.allocator_method))
+        self.engine = SimulationEngine(cfg, create_allocator(cfg.allocator_method, cfg))
         self.pacer = Pacer(cfg.step_ms, cfg.speed)
         self.picker = CallPicker(cfg.floors, random.Random(cfg.seed + 1))
         self.speed = cfg.speed

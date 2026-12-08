@@ -1,13 +1,28 @@
 """Allocation algorithms and a small registry keyed by config name."""
 from __future__ import annotations
 
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
+from ..config import SimulationConfig
 from .base import Allocator
+from .eta import EtaAllocator
 from .round_robin import RoundRobinAllocator
 
-_REGISTRY: dict[str, type[Allocator]] = {"round_robin": RoundRobinAllocator}
 
+def _round_robin(cfg: SimulationConfig | None) -> Allocator:
+    return RoundRobinAllocator()
+
+
+def _smart(cfg: SimulationConfig | None) -> Allocator:
+    if cfg is None:
+        raise ValueError("allocator.method: 'smart' needs the simulation config")
+    return EtaAllocator(cfg)
+
+
+_REGISTRY: dict[str, Callable[[SimulationConfig | None], Allocator]] = {
+    "round_robin": _round_robin,
+    "smart": _smart,
+}
 _LABELS = (("round_robin", "Stupid"), ("smart", "Smart"))
 
 
@@ -21,9 +36,11 @@ def algorithm_options() -> list[AlgorithmOption]:
     return [AlgorithmOption(key, label, key in _REGISTRY) for key, label in _LABELS]
 
 
-def create_allocator(name: str) -> Allocator:
+def create_allocator(name: str, cfg: SimulationConfig | None = None) -> Allocator:
     try:
-        return _REGISTRY[name]()
+        factory = _REGISTRY[name]
     except KeyError:
         known = ", ".join(sorted(_REGISTRY))
         raise ValueError(f"allocator.method: unknown allocator {name!r} (known: {known})") from None
+    return factory(cfg)
+

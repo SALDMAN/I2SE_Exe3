@@ -3,13 +3,13 @@ import pytest
 from elevator_sim.allocation import AlgorithmOption, algorithm_options, create_allocator
 
 
-def test_algorithm_options_list_stupid_and_a_disabled_smart():
+def test_algorithm_options_list_stupid_and_smart():
     assert algorithm_options() == [
         AlgorithmOption("round_robin", "Stupid", True),
-        AlgorithmOption("smart", "Smart", False),
+        AlgorithmOption("smart", "Smart", True),
     ]
 
 
-def test_unavailable_smart_cannot_be_created():
+def test_unknown_algorithm_cannot_be_created():
     with pytest.raises(ValueError):
-        create_allocator("smart")
+        create_allocator("nope")

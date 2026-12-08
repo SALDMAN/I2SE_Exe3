@@ -56,9 +56,13 @@ def test_zero_delay_builds():
 
 
 def test_unavailable_algorithm_cannot_build():
-    f = StartForm(default_config(), algorithm="smart")
+    f = StartForm(default_config(), algorithm="nope")
     with pytest.raises(FormError):
         f.build()
+
+
+def test_smart_builds():
+    assert StartForm(default_config(), algorithm="smart").build().allocator_method == "smart"
 
 
 def test_typed_values_reach_the_config():

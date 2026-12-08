@@ -57,11 +57,11 @@ def test_start_with_a_bad_value_shows_the_error_and_does_not_start():
     ss.draw()
 
 
-def test_clicking_the_disabled_smart_changes_nothing():
+def test_clicking_an_algorithm_selects_it():
     ss = make()
     rects = ss.algorithm_rects()
     click(ss, rects["smart"].center)
-    assert ss.form.algorithm == "round_robin"
+    assert ss.form.algorithm == "smart"
     click(ss, rects["round_robin"].center)
     assert ss.form.algorithm == "round_robin"
 
