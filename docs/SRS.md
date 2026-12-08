@@ -92,7 +92,8 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
     "max_speed_mps": 2.0,
     "acceleration_mps2": 1.0,
     "start_floor": 0,
-    "capacity": 5
+    "capacity": 5,
+    "parking": "none"
   },
   "doors": {
     "open_s": 2.0,
@@ -113,6 +114,8 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
 ```
 
 On load, seconds are converted once to integer milliseconds by rounding half up. `passengers.count` must be 0 or between 10 and 500. `passengers.moves` (at least 2; the start screen allows 2 to 100) is the number of moves in every schedule; a building with 2 floors allows only 2. `passengers.delay_s` is the base delay between moves; each gap varies by up to 5% either side. Every schedule is planned to end at least 5% of the day before the day ends: if `moves` and `delay_s` do not fit, the delay is shortened (worst case, rounded down to whole milliseconds), and the start screen and headless run say so. A day too short for the start offset is rejected (unless there are no passengers).
+
+`elevators.parking` is `"none"` (an idle car stays where it is) or `"lobby"` (an idle car drives to floor 0; a call that arrives during that trip stops the car at the pickup floor if it is on the way, otherwise at the first floor the car can still brake for).
 
 `run.duration_s` is the length of the day. When the day ends, passengers who are still part-way through their schedule finish it, and then the run is over.
 

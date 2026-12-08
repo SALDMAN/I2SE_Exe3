@@ -44,7 +44,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 | `SimulationConfig` | seed, floors, floor_height_m, elevator_count, max_speed_mps, acceleration_mps2, start_floor, open_ms, close_ms, min_dwell_ms, transfer_ms, calls_per_minute, duration_ms, speed, step_ms, allocator_method, elevator_capacity, passenger_count, moves, delay_ms, max_start_delay_ms |
 | `Call` | id, time_ms, src, dst, passenger_id, leg |
 | `Passenger` | id, floors (starts and ends at 0), delays_ms (delay before each move) |
-| `ElevatorSnapshot` | id, floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting); optional, last, with defaults: settle_floor, settle_in_ms, opening_in_ms, trip_from_floor, trip_elapsed_ms (see 3.3) |
+| `ElevatorSnapshot` | id, floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting); optional, last, with defaults: settle_floor, settle_in_ms, opening_in_ms, trip_from_floor, trip_elapsed_ms, parking (see 3.3) |
 | `ServedCall` | call, elevator_id (the elevator that delivered the passenger), arrival_ms, waiting_ms |
 
 `ElevatorSnapshot` is read-only. An allocator receives snapshots, never the live elevator objects.
@@ -125,7 +125,7 @@ It ignores the delay it causes to passengers already assigned; v2 counts that.
 
 Registered as `smart`. For each elevator, `CarReplay.arrivals(snapshot, now, extra_call)` replays the car's future with the real elevator rules (stop direction, boarding up to capacity, riders out when the doors finish opening, dwell, close, nearest stop ahead then turn round, and the engine's rule of shortening a trip for a pickup the car can still brake for). It returns the arrival time of every rider, every queued call and the extra call. The cost of giving the car the call is the new passenger's own wait plus, for everyone already on the car, the arrival time with the call minus the arrival time without it. The lowest cost wins; ties go to the lowest id.
 
-To make the replay possible, `ElevatorSnapshot` carries `settle_floor`, `settle_in_ms`, `opening_in_ms`, `trip_from_floor` and `trip_elapsed_ms` (where and when the car next settles, whether its doors are still opening, and how its current trip began). The replay is tested against the real engine and matches it in single-car scenarios. It does not model another car passing and taking a passenger.
+To make the replay possible, `ElevatorSnapshot` carries `settle_floor`, `settle_in_ms`, `opening_in_ms`, `trip_from_floor` and `trip_elapsed_ms` (where and when the car next settles, whether its doors are still opening, and how its current trip began). `CarReplay` also reproduces lobby parking: a parking car (`parking` in the snapshot) stops at the pickup floor if it is on the way, otherwise at `MotionModel.first_brakable_stop`, the same rule the engine uses. The replay is tested against the real engine and matches it in single-car scenarios. It does not model another car passing and taking a passenger.
 
 ### 3.4 What a further algorithm can use
 

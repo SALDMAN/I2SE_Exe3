@@ -27,3 +27,6 @@ Tick each item during the demo run.
 - [ ] A delay too long for the day shows "delay used: ..." next to the delay field.
 - [ ] A run ends by itself at the end of the day and returns to the start screen with the average wait per passenger, mean and max wait per call, calls served and the CSV name.
 - [ ] A second run writes a new CSV and does not overwrite the first.
+- [ ] The "Park idle cars at the lobby" toggle flips on click; with it on, idle cars drive to floor 0 and a new call redirects a parking car.
+- [ ] The last-run panel shows the 95th percentile wait.
+- [ ] While a run is wrapping up, the window says "Finishing the run...".
