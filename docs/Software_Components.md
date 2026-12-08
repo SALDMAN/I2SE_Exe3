@@ -44,7 +44,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 | `SimulationConfig` | seed, floors, floor_height_m, elevator_count, max_speed_mps, acceleration_mps2, start_floor, open_ms, close_ms, min_dwell_ms, transfer_ms, calls_per_minute, duration_ms, speed, step_ms, allocator_method, elevator_capacity, passenger_count, moves, delay_ms, max_start_delay_ms |
 | `Call` | id, time_ms, src, dst, passenger_id, leg |
 | `Passenger` | id, floors (starts and ends at 0), delays_ms (delay before each move) |
-| `ElevatorSnapshot` | id, floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting) |
+| `ElevatorSnapshot` | id, settle_floor, settle_in_ms, opening_in_ms, trip_from_floor, trip_elapsed_ms (see 3.3), floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting) |
 | `ServedCall` | call, elevator_id (the elevator that delivered the passenger), arrival_ms, waiting_ms |
 
 `ElevatorSnapshot` is read-only. An allocator receives snapshots, never the live elevator objects.
@@ -112,16 +112,22 @@ allocate(call, elevators, now):
 
 The algorithm ignores distance, direction and load on purpose. It is the baseline that phase 2 has to beat.
 
-### 3.2 Smart, step 1: estimated arrival plus load (`EtaAllocator`)
+### 3.2 Smart v1: estimated arrival plus load (`EtaAllocator`)
 
-Registered as `smart`; `create_allocator(name, cfg)` passes the config because the estimate needs the motion model and door timings. For each elevator it estimates when the car would reach the call's floor, then adds 2 s for each passenger already assigned to it (`LOAD_PENALTY_MS`). The lowest cost wins; ties go to the lowest id.
+Registered as `smart_eta`; `create_allocator(name, cfg)` passes the config because the estimate needs the motion model and door timings. For each elevator it estimates when the car would reach the call's floor, then adds 2 s for each passenger already assigned to it (`LOAD_PENALTY_MS`). The lowest cost wins; ties go to the lowest id.
 
 - If the car can pick up on its way (it is empty, or the floor is ahead, the passenger goes the same way and there is room), the estimate is the travel time to the floor plus the door time of each stop on the way.
 - Otherwise it must finish its sweep first: travel to the farthest stop ahead, then back to the floor, plus the door time of every stop on that path.
 
-It ignores the delay it causes to passengers already assigned; step 2 will count that.
+It ignores the delay it causes to passengers already assigned; v2 counts that.
 
-### 3.3 What phase 2 can use
+### 3.3 Smart v2: least added waiting time (`MarginalCostAllocator`)
+
+Registered as `smart`. For each elevator, `CarReplay.arrivals(snapshot, now, extra_call)` replays the car's future with the real elevator rules (stop direction, boarding up to capacity, riders out when the doors finish opening, dwell, close, nearest stop ahead then turn round, and the engine's rule of shortening a trip for a pickup the car can still brake for). It returns the arrival time of every rider, every queued call and the extra call. The cost of giving the car the call is the new passenger's own wait plus, for everyone already on the car, the arrival time with the call minus the arrival time without it. The lowest cost wins; ties go to the lowest id.
+
+To make the replay possible, `ElevatorSnapshot` carries `settle_floor`, `settle_in_ms`, `opening_in_ms`, `trip_from_floor` and `trip_elapsed_ms` (where and when the car next settles, whether its doors are still opening, and how its current trip began). The replay is tested against the real engine and matches it in single-car scenarios. It does not model another car passing and taking a passenger.
+
+### 3.4 What a further algorithm can use
 
 The snapshot carries each elevator's floor, position, direction, state, riders and waiting queue. A smarter allocator can estimate when each elevator would reach a passenger's floor and give the call to the elevator that costs the least. If it needs more information, the snapshot is extended; the engine does not change.
 

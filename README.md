@@ -4,7 +4,7 @@ Ex3, Introduction to Software Engineering, Ariel University.
 
 A real-time simulation of elevators in a multi-story building, written in Python. Passengers follow daily schedules (move, delay, move, ...) that start and end at floor 0. Each move is a call, assigned to an elevator the moment it is made, and elevators carry up to 5 passengers at a time. The objective is to minimise the passengers' total waiting time: the time from the call until arrival at the destination.
 
-**Status:** phase 1 simulation working (passengers, shared elevators, GUI, headless mode, round-robin allocator). Phase 2 has started: step 1 of the smarter algorithm (`smart`, estimated arrival plus load) is in; step 2 (least added waiting time) is planned.
+**Status:** phase 1 simulation working (passengers, shared elevators, GUI, headless mode, round-robin allocator). Phase 2 is in: two smart algorithms (`smart_eta` and `smart`) are available next to the round-robin baseline.
 
 ## Documents
 
@@ -17,12 +17,30 @@ A real-time simulation of elevators in a multi-story building, written in Python
 ## Phases
 
 1. **Phase 1:** a working simulation with a deliberately simple algorithm. Calls go to the elevators in turn. Elevators carry several passengers and pick up and drop off along their path.
-2. **Phase 2:** a smarter algorithm that plugs into the same simulation and lowers waiting time. Step 1 (`smart`) gives each call to the elevator with the lowest estimated arrival time plus a small penalty per passenger already assigned. It beats round robin only slightly (up to about 4% on average wait per passenger at moderate load, about 1.6% averaged over our test runs) and gives no gain, or is slightly worse, when the building is overloaded; step 2 is meant to do better.
+2. **Phase 2:** smarter algorithms that plug into the same simulation and lower waiting time:
+   - **Smart v1** (`smart_eta`): gives each call to the elevator with the lowest estimated arrival time plus a small penalty per passenger already assigned to it.
+   - **Smart v2** (`smart`): replays each elevator's future with the real elevator rules, with and without the new call, and gives the call to the elevator where the total waiting time of everyone on it grows least. This counts the delay the call causes to passengers already assigned.
+
+   Average wait per passenger in seconds, default settings (1 hour, 4 elevators unless noted):
+
+   | Scenario (passengers, elevators, seed) | Stupid | Smart v1 | Smart v2 |
+   | --- | --- | --- | --- |
+   | 50, 4, 42 | 258 | 250 | 248 |
+   | 100, 4, 42 | 438 | 423 | 414 |
+   | 100, 4, 7 | 445 | 424 | 421 |
+   | 200, 4, 42 | 1030 | 1029 | 954 |
+   | 200, 4, 7 | 1048 | 1044 | 992 |
+   | 300, 4, 42 | 1526 | 1548 | 1457 |
+   | 100, 2, 42 | 1121 | 1121 | 1062 |
+   | 200, 8, 42 | 380 | 370 | 360 |
+   | **Average gain over Stupid** | | **1.6%** | **5.3%** |
+
+   Smart v2 is better in every scenario above, most at high load; v1 gains little and is slightly worse than Stupid when the building is overloaded. A 500-passenger smart v2 run takes about 17 s headless.
 
 ## Features
 
 - Building with several elevators, moving with acceleration and door timing
-- A start screen to choose the algorithm (stupid = round robin, smart = estimated arrival plus load) and set passengers, tasks per schedule, delay between moves, floors, day length, elevators, passengers per elevator and the seed
+- A start screen to choose the algorithm (Stupid = round robin, Smart v1, Smart v2) and set passengers, tasks per schedule, delay between moves, floors, day length, elevators, passengers per elevator and the seed
 - 10 to 500 passengers with seeded random schedules: every schedule has the same number of moves, one base delay between them (each gap varies by up to 5%), and ends at least 5% of the day before the day ends (delays are shortened to fit); plus click-to-add calls in the GUI
 - After each run the window returns to the start screen with the average waiting time per passenger
 - Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
@@ -71,7 +89,7 @@ py -m elevator_sim --headless --algorithm smart --out smart.csv   # same seed, o
 py -m pytest
 ```
 
-Run from the repository root. Options: `--algorithm KEY` (`round_robin` or `smart`), `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
+Run from the repository root. Options: `--algorithm KEY` (`round_robin`, `smart_eta` or `smart`), `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
 
 With the default 4 elevators and 16 floors, a few hundred passengers overload the building and waiting times get very long. That is expected; it is the baseline under stress.
 

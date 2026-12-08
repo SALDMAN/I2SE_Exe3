@@ -22,7 +22,7 @@ Tick each item during the demo run.
 - [ ] Up and Down change the speed, between 0.5x and 20x.
 - [ ] Escape cancels the destination menu, and a second Escape ends the run and returns to the start screen.
 - [ ] Closing the window finishes every passenger's schedule, writes the CSV and leaves the app.
-- [ ] The start screen opens first, with the algorithm choice (Stupid and Smart both selectable), all eight fields and a Start button.
+- [ ] The start screen opens first, with the algorithm choice (Stupid, Smart v1 and Smart v2 all selectable), all eight fields and a Start button.
 - [ ] A bad value (for example 9 passengers) shows a message naming the field and does not start the run.
 - [ ] A delay too long for the day shows "delay used: ..." next to the delay field.
 - [ ] A run ends by itself at the end of the day and returns to the start screen with the average wait per passenger, mean and max wait per call, calls served and the CSV name.
