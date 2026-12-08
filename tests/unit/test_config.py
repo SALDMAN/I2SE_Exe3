@@ -158,3 +158,10 @@ def test_pattern_rejects_other_values(tmp_path):
     with pytest.raises(ConfigError) as e:
         load_config(write(tmp_path, {"passengers": {"pattern": "night"}}))
     assert "passengers.pattern" in str(e.value)
+
+
+def test_reassign_flag(tmp_path):
+    assert load_config(write(tmp_path, {"allocator": {"reassign": True}})).reassign is True
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, {"allocator": {"reassign": "yes"}}))
+    assert "allocator.reassign" in str(e.value)

@@ -116,3 +116,13 @@ def test_delay_field_notes_that_rush_hours_ignore_it():
     ss.form.rush = True
     assert "rush" in ss.delay_hint()
     ss.draw()
+
+
+def test_clicking_the_reassign_toggle_flips_it():
+    ss = make()
+    assert ss.form.reassign is False
+    click(ss, ss.reassign_rect().center)
+    assert ss.form.reassign is True
+    ss.draw()
+    for other in (ss.parking_rect(), ss.pattern_rect()):
+        assert not ss.reassign_rect().colliderect(other)

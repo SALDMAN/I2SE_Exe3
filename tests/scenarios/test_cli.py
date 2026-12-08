@@ -114,3 +114,11 @@ def test_pattern_flag_changes_the_run_and_is_validated(tmp_path, capsys):
 def test_compare_accepts_pattern(tmp_path):
     argv = ["--compare", "--pattern", "rush", "--passengers-list", "10", "--seeds", "1", "--duration-s", "600"]
     assert main(argv) == 0
+
+
+def test_reassign_flag_changes_the_run(tmp_path):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    common = ["--headless", "--algorithm", "smart", "--duration-s", "1800", "--passengers", "40"]
+    assert main(common + ["--out", str(a)]) == 0
+    assert main(common + ["--reassign", "--out", str(b)]) == 0
+    assert a.read_text() != b.read_text()

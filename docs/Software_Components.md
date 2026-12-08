@@ -94,6 +94,9 @@ class Allocator(ABC):
     def allocate(self, call: Call, elevators: list[ElevatorSnapshot], now_ms: int) -> int:
         """Return the id of the elevator that will serve the call."""
 
+    def reassign(self, elevators: list[ElevatorSnapshot], now_ms: int) -> list[tuple[int, int]]:
+        """Optional: (call id, new elevator id) moves for calls not picked up yet. Default: none."""
+
     def reset(self) -> None:
         """Clear internal state before a new run."""
 ```
@@ -125,7 +128,9 @@ It ignores the delay it causes to passengers already assigned; v2 counts that.
 
 Registered as `smart`. For each elevator, `CarReplay.arrivals(snapshot, now, extra_call)` replays the car's future with the real elevator rules (stop direction, boarding up to capacity, riders out when the doors finish opening, dwell, close, nearest stop ahead then turn round, and the engine's rule of shortening a trip for a pickup the car can still brake for). It returns the arrival time of every rider, every queued call and the extra call. The cost of giving the car the call is the new passenger's own wait plus, for everyone already on the car, the arrival time with the call minus the arrival time without it. The lowest cost wins; ties go to the lowest id.
 
-To make the replay possible, `ElevatorSnapshot` carries `settle_floor`, `settle_in_ms`, `opening_in_ms`, `trip_from_floor` and `trip_elapsed_ms` (where and when the car next settles, whether its doors are still opening, and how its current trip began). `CarReplay` also reproduces lobby parking: a parking car (`parking` in the snapshot) stops at the pickup floor if it is on the way, otherwise at `MotionModel.first_brakable_stop`, the same rule the engine uses. The replay is tested against the real engine and matches it in single-car scenarios. It does not model another car passing and taking a passenger.
+To make the replay possible, `ElevatorSnapshot` carries `settle_floor`, `settle_in_ms`, `opening_in_ms`, `trip_from_floor` and `trip_elapsed_ms` (where and when the car next settles, whether its doors are still opening, and how its current trip began). `CarReplay` also reproduces lobby parking: a parking car (`parking` in the snapshot) stops at the pickup floor if it is on the way, otherwise at `MotionModel.first_brakable_stop`, the same rule the engine uses. The replay is tested against the real engine and matches it in single-car scenarios. It does not model another car passing and taking a passenger (a version that did was tried and made results worse; see the README).
+
+With `allocator.reassign` on, the engine calls `Allocator.reassign(snapshots, now)` every 5 s of simulated time and applies the moves with `Building.reassign`, which takes the call back from one car (`Elevator.release`) and gives it to another (`Elevator.adopt`). `MarginalCostAllocator.reassign` reconsiders the 12 longest-waiting calls and moves one when another car saves at least 5 s.
 
 ### 3.4 What a further algorithm can use
 

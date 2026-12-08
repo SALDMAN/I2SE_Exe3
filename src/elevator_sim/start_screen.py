@@ -56,13 +56,16 @@ class StartScreen:
         }
 
     def parking_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 320, 30)
+        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 240, 30)
 
     def delay_hint(self) -> str | None:
         return "ignored in rush hours" if self.form.rush else None
 
     def pattern_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X + 330, FIELD_Y + len(FIELDS) * ROW_H + 6, 250, 30)
+        return pygame.Rect(FIELD_X + 250, FIELD_Y + len(FIELDS) * ROW_H + 6, 190, 30)
+
+    def reassign_rect(self) -> pygame.Rect:
+        return pygame.Rect(FIELD_X + 450, FIELD_Y + len(FIELDS) * ROW_H + 6, 190, 30)
 
     def start_rect(self) -> pygame.Rect:
         return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 56, 200, 44)
@@ -91,7 +94,10 @@ class StartScreen:
                 if rect.collidepoint(event.pos):
                     self._focus(key)
                     return
-            if self.pattern_rect().collidepoint(event.pos):
+            if self.reassign_rect().collidepoint(event.pos):
+                self.form.reassign = not self.form.reassign
+                self._focus(None)
+            elif self.pattern_rect().collidepoint(event.pos):
                 self.form.rush = not self.form.rush
                 self._focus(None)
             elif self.parking_rect().collidepoint(event.pos):
@@ -145,7 +151,7 @@ class StartScreen:
             self._text(note, (FIELD_X + LABEL_W + BOX_W + 14, self.field_rects()["delay_s"].y + 8), NOTE, small=True)
         park = self.parking_rect()
         pygame.draw.rect(self.screen, CHOSEN if self.form.parking else BUTTON, park, border_radius=4)
-        label = "Park idle cars at the lobby: " + ("on" if self.form.parking else "off")
+        label = "Park idle cars at lobby: " + ("on" if self.form.parking else "off")
         img = self._small.render(label, True, TEXT)
         self.screen.blit(img, img.get_rect(center=park.center))
         pat = self.pattern_rect()
@@ -153,6 +159,11 @@ class StartScreen:
         label = "Traffic: " + ("rush hours" if self.form.rush else "burst")
         img = self._small.render(label, True, TEXT)
         self.screen.blit(img, img.get_rect(center=pat.center))
+        rea = self.reassign_rect()
+        pygame.draw.rect(self.screen, CHOSEN if self.form.reassign else BUTTON, rea, border_radius=4)
+        label = "Re-assign calls: " + ("on" if self.form.reassign else "off")
+        img = self._small.render(label, True, TEXT)
+        self.screen.blit(img, img.get_rect(center=rea.center))
         start = self.start_rect()
         pygame.draw.rect(self.screen, START, start, border_radius=6)
         img = self._font.render("Start", True, TEXT)

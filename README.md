@@ -53,6 +53,17 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
    Under rush traffic Smart v2 is again the best (about 5% better than Stupid with parking off). Smart v1 is slightly worse than Stupid there. Parking helps Smart v1 and the low-load cases (quiet stretches between the peaks) and is about neutral for the others. The default is still the burst pattern with parking off.
 
+   **Re-assigning waiting calls** (`--reassign`, or the start-screen toggle; off by default; Smart v1 and v2) lets the algorithm hand a call that has not been picked up yet to a clearly better car (it must save at least 5 s; the 12 longest-waiting calls are reconsidered every 5 s). Smart v2, 8 scenarios, average wait per passenger in seconds:
+
+   | | no re-assign | re-assign |
+   | --- | --- | --- |
+   | burst | 738 | 729 |
+   | rush | 554 | 546 |
+
+   It helps at low and moderate load (for example 100 passengers, 4 elevators, seed 42: 414 to 390) and does nothing when the building is overloaded, because cars are then almost never idle while calls wait. It is slow: a 500-passenger run takes about 2 minutes instead of 17 seconds.
+
+   **Tried and dropped:** making Smart v2 aware of passengers that other cars have been given (a car boards anyone waiting at a floor where it stops). The mean wait on burst traffic got worse (738 to 862, against 781 for Stupid) and runs were up to 4 times slower, so it was not kept. The likely reason is that the cost counted the extra door time but not the benefit to the passenger who boarded earlier.
+
    Smart v2 is better in every scenario above, most at high load; v1 gains little and is slightly worse than Stupid when the building is overloaded. A 500-passenger smart v2 run takes about 17 s headless.
 
 ## Features
@@ -108,7 +119,7 @@ py -m elevator_sim --compare --passengers-list 100,200 --seeds 42   # all algori
 py -m pytest
 ```
 
-Run from the repository root. Compare mode (`--compare`, headless) runs every algorithm over seeds (`--seeds`), passenger counts (`--passengers-list`) and elevator counts (`--elevators-list`), prints one table with average wait per passenger, mean per call, 95th percentile, maximum, wall time and the gain over round robin, and writes it with `--out FILE.csv`; `--algorithms a,b` limits the algorithms. Options: `--pattern burst|rush`, `--parking none|lobby`, `--algorithm KEY` (`round_robin`, `smart_eta` or `smart`), `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
+Run from the repository root. Compare mode (`--compare`, headless) runs every algorithm over seeds (`--seeds`), passenger counts (`--passengers-list`) and elevator counts (`--elevators-list`), prints one table with average wait per passenger, mean per call, 95th percentile, maximum, wall time and the gain over round robin, and writes it with `--out FILE.csv`; `--algorithms a,b` limits the algorithms. Options: `--reassign`, `--pattern burst|rush`, `--parking none|lobby`, `--algorithm KEY` (`round_robin`, `smart_eta` or `smart`), `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
 
 With the default 4 elevators and 16 floors, a few hundred passengers overload the building and waiting times get very long. That is expected; it is the baseline under stress.
 

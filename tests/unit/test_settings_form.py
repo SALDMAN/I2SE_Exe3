@@ -103,3 +103,10 @@ def test_rush_toggle_builds_into_the_config():
     assert f.build().pattern == "burst"
     f.rush = True
     assert f.build().pattern == "rush"
+
+
+def test_reassign_toggle_builds_into_the_config():
+    f = StartForm(default_config())
+    assert f.build().reassign is False
+    f.reassign = True
+    assert f.build().reassign is True

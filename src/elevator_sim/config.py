@@ -37,6 +37,7 @@ class SimulationConfig:
     moves: int = 4
     delay_ms: int = 300_000
     max_start_delay_ms: int = 10000
+    reassign: bool = False  # waiting calls may be handed to another car as things change
     pattern: str = "burst"  # "burst": everyone starts at once; "rush": morning, lunch and evening peaks
     parking: str = "none"  # "none": an idle car stays put; "lobby": it drives to floor 0
 
@@ -93,7 +94,10 @@ _SPEC = {
         "max_start_delay_s": ("max_start_delay_ms", "num", 0, _to_ms),
         "pattern": ("pattern", "str", None, None),
     },
-    "allocator": {"method": ("allocator_method", "str", None, None)},
+    "allocator": {
+        "method": ("allocator_method", "str", None, None),
+        "reassign": ("reassign", "bool", None, None),
+    },
 }
 
 
@@ -102,6 +106,8 @@ def _check(name: str, value, kind: str, minimum):
         ok = isinstance(value, int) and not isinstance(value, bool)
     elif kind == "num":
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    elif kind == "bool":
+        ok = isinstance(value, bool)
     else:
         ok = isinstance(value, str)
     if not ok:

@@ -110,11 +110,13 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
     "pattern": "burst"
   },
   "run": { "duration_s": 3600, "speed": 1.0 },
-  "allocator": { "method": "round_robin" }
+  "allocator": { "method": "round_robin", "reassign": false }
 }
 ```
 
 On load, seconds are converted once to integer milliseconds by rounding half up. `passengers.count` must be 0 or between 10 and 500. `passengers.moves` (at least 2; the start screen allows 2 to 100) is the number of moves in every schedule; a building with 2 floors allows only 2. `passengers.delay_s` is the base delay between moves; each gap varies by up to 5% either side. Every schedule is planned to end at least 5% of the day before the day ends: if `moves` and `delay_s` do not fit, the delay is shortened (worst case, rounded down to whole milliseconds), and the start screen and headless run say so. A day too short for the start offset is rejected (unless there are no passengers).
+
+`allocator.reassign` (boolean, default false): when true, every 5 s of simulated time the allocator may hand calls that have not been picked up yet to another elevator.
 
 `passengers.pattern` is `"burst"` (every passenger starts in the first `max_start_delay_s` seconds and moves every `delay_s` seconds, ±5%) or `"rush"` (calls scheduled at times of day: the first in the morning window 0 to 20% of the day, the last in the evening window 78 to 95%, those between in the lunch window 40 to 55%, each window with a triangular peak; `delay_s` is not used; a passenger calls at the later of the scheduled time and the arrival from the previous trip).
 

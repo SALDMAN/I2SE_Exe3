@@ -39,8 +39,19 @@ class Elevator:
     def is_idle(self) -> bool:
         return self._phase is None
 
+    def release(self, call_id: int) -> Call | None:
+        """Hand back an assigned call that is still waiting (it is being given to another car)."""
+        for c in self._assigned:
+            if c.id == call_id and self._floors.is_waiting(c):
+                self._assigned.remove(c)
+                return c
+        return None
+
     def assign(self, call: Call, now_ms: int) -> None:
         self._floors.add(call)
+        self.adopt(call, now_ms)
+
+    def adopt(self, call: Call, now_ms: int) -> None:
         self._assigned.append(call)
         self._now = max(self._now, now_ms)
         if self._phase is None:
