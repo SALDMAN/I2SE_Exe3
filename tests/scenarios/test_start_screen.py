@@ -108,3 +108,11 @@ def test_clicking_the_traffic_toggle_flips_it():
     click(ss, ss.pattern_rect().center)
     assert ss.form.rush is False
     assert not ss.pattern_rect().colliderect(ss.parking_rect())
+
+
+def test_delay_field_notes_that_rush_hours_ignore_it():
+    ss = make()
+    assert ss.delay_hint() is None
+    ss.form.rush = True
+    assert "rush" in ss.delay_hint()
+    ss.draw()

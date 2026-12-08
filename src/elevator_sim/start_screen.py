@@ -58,6 +58,9 @@ class StartScreen:
     def parking_rect(self) -> pygame.Rect:
         return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 320, 30)
 
+    def delay_hint(self) -> str | None:
+        return "ignored in rush hours" if self.form.rush else None
+
     def pattern_rect(self) -> pygame.Rect:
         return pygame.Rect(FIELD_X + 330, FIELD_Y + len(FIELDS) * ROW_H + 6, 250, 30)
 
@@ -137,7 +140,7 @@ class StartScreen:
             self._text(f.label, (FIELD_X, rect.y + 6))
             pygame.draw.rect(self.screen, BOX_FOCUS if f.key == self.focus else BOX, rect, border_radius=4)
             self._text(self.form.values[f.key], (rect.x + 8, rect.y + 6))
-        note = self.form.delay_note()
+        note = self.delay_hint() or self.form.delay_note()
         if note:
             self._text(note, (FIELD_X + LABEL_W + BOX_W + 14, self.field_rects()["delay_s"].y + 8), NOTE, small=True)
         park = self.parking_rect()

@@ -54,7 +54,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 | Class | Responsibility | Public methods |
 | --- | --- | --- |
 | `load_config` | Read and validate JSON, fill in defaults | `load_config(path) -> SimulationConfig`, `default_config()`, `check_passenger_count(n)`, `validate_config(cfg)`, `effective_delay_ms(cfg)` (the delay after shrinking to fit 95% of the day) |
-| `generate_passengers` | Seeded random schedules | `generate_passengers(cfg) -> list[Passenger]` |
+| `generate_passengers` | Seeded random schedules (`burst`, or `rush` with absolute call times `Passenger.at_ms`) | `generate_passengers(cfg) -> list[Passenger]` |
 | `Population` | Tracks each passenger's place in their schedule and when the next move is due | `due(now_ms)`, `on_arrived(passenger_id, leg, arrival_ms)`, `all_finished()`, `total`, `finished_count` |
 | `CallGenerator` | Optional seeded random one-off calls | `due(now_ms) -> list[(time_ms, src, dst)]`, `stop()` |
 | `MotionModel` | Travel and stop times | `travel_ms(floors)`, `dwell_ms(transfers)`, `progress(floors, elapsed_ms)` |
