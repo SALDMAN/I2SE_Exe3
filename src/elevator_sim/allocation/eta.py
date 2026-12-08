@@ -22,22 +22,22 @@ class EtaAllocator(Allocator):
         return min(elevators, key=lambda e: (self._cost(call, e), e.id)).id
 
     def _cost(self, call: Call, e: ElevatorSnapshot) -> int:
-        p, s, d = round(e.position), call.src, e.direction
+        p, s, d = e.position, call.src, e.direction  # p stays fractional; only distances are rounded
         stops = {r.dst for r in e.riders} | {c.src for c in e.queue}
         busy = bool(e.riders or e.queue)
         free = len(e.riders) < e.capacity
         on_way = (
             not busy or d == 0
-            or ((s - p) * d > 0 and _sign(call.dst - call.src) == d and free)
+            or ((s - p) * d >= 0 and _sign(call.dst - call.src) == d and free)
         )
         if on_way:
-            distance = abs(p - s)
+            distance = round(abs(p - s))
             passed = {x for x in stops if min(p, s) < x < max(p, s)}
         else:
             # The car must finish its sweep first: to the farthest stop ahead, then back to s.
-            ahead = {x for x in stops if (x - p) * d > 0} if d else set(stops)
+            ahead = {x for x in stops if (x - p) * d > 0}  # here d != 0: d == 0 is always on the way
             far = max(ahead, key=lambda x: abs(x - p)) if ahead else p
-            distance = abs(p - far) + abs(far - s)
+            distance = round(abs(p - far) + abs(far - s))
             passed = ahead | {x for x in stops if min(far, s) < x < max(far, s)}
         passed.discard(s)
         arrival = self._motion.travel_ms(distance) + len(passed) * self._stop_ms

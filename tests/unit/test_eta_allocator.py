@@ -62,6 +62,22 @@ def test_mid_trip_position_is_handled_and_deterministic():
     assert pick(cars, 6, 2) == pick(cars, 6, 2) in (0, 1)
 
 
+def test_a_car_just_short_of_the_floor_still_arrives_on_the_way():
+    # position 3.6 rounds to floor 4, the caller's floor; the car is still heading there
+    near = snap(0, 3, direction=1, riders=[rider(10)], position=3.6)
+    assert pick([near, snap(1, 9)], 4, 8) == 0
+
+
+def test_a_busy_car_already_at_the_callers_floor_going_the_same_way_takes_it():
+    here = snap(0, 4, direction=1, riders=[rider(9)])
+    assert pick([here, snap(1, 0)], 4, 8) == 0
+
+
+def test_a_busy_car_at_the_callers_floor_going_the_other_way_does_not():
+    here = snap(0, 4, direction=1, riders=[rider(12)])
+    assert pick([here, snap(1, 0)], 4, 1) == 1
+
+
 def test_create_smart_needs_the_config():
     with pytest.raises(ValueError, match="smart"):
         create_allocator("smart")

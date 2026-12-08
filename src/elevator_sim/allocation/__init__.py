@@ -43,4 +43,3 @@ def create_allocator(name: str, cfg: SimulationConfig | None = None) -> Allocato
         known = ", ".join(sorted(_REGISTRY))
         raise ValueError(f"allocator.method: unknown allocator {name!r} (known: {known})") from None
     return factory(cfg)
-

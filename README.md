@@ -17,7 +17,7 @@ A real-time simulation of elevators in a multi-story building, written in Python
 ## Phases
 
 1. **Phase 1:** a working simulation with a deliberately simple algorithm. Calls go to the elevators in turn. Elevators carry several passengers and pick up and drop off along their path.
-2. **Phase 2:** a smarter algorithm that plugs into the same simulation and lowers waiting time. Step 1 (`smart`) gives each call to the elevator with the lowest estimated arrival time plus a small penalty per passenger already assigned. It beats round robin only slightly (about 2 to 3% on average wait per passenger in our runs) and can be slightly worse under heavy overload; step 2 is meant to do better.
+2. **Phase 2:** a smarter algorithm that plugs into the same simulation and lowers waiting time. Step 1 (`smart`) gives each call to the elevator with the lowest estimated arrival time plus a small penalty per passenger already assigned. It beats round robin only slightly (up to about 4% on average wait per passenger at moderate load, about 1.6% averaged over our test runs) and gives no gain, or is slightly worse, when the building is overloaded; step 2 is meant to do better.
 
 ## Features
 

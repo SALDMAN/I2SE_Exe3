@@ -30,13 +30,13 @@ Beat the round-robin baseline on average waiting time per passenger, especially 
 For elevator `e` and call `c` (source `s`, destination `t`), with the car at fractional position `p`, direction `d` (+1, -1 or 0), riders, and queue of assigned calls:
 
 - Stops of the car: rider destinations and the sources of queued calls (floors where it will open its doors).
-- The car can pick up `c` on its way if: it has no riders and no queue; or `d` is 0; or `s` is ahead (`(s - p) * d > 0`), the passenger's direction equals `d`, and the car has a free place.
+- The car can pick up `c` on its way if: it has no riders and no queue; or `d` is 0; or `s` is ahead or at the car's position (`(s - p) * d >= 0`, with `p` the fractional position), the passenger's direction equals `d`, and the car has a free place.
 - On the way: distance is `|p - s|` and the stops passed are the stop floors strictly between `p` and `s`.
-- Otherwise the car must first finish its sweep: it goes to the farthest stop ahead of it in direction `d` (or, with `d` 0 and stops, the farthest stop), then returns to `s`. Distance is `|p - far| + |far - s|` and the stops passed are every stop ahead plus every stop strictly between `far` and `s`.
+- Otherwise the car must first finish its sweep: it goes to the farthest stop ahead of it in direction `d` , then returns to `s` (here `d` is never 0). Distance is `|p - far| + |far - s|` and the stops passed are every stop ahead plus every stop strictly between `far` and `s`.
 - Estimated arrival (ms) = `travel_ms(round(distance))` + `stops_passed * (open_ms + min_dwell_ms + close_ms)`.
 - Cost = estimated arrival + `LOAD_PENALTY_MS * (len(riders) + len(queue))`, with `LOAD_PENALTY_MS = 2000`.
 
-The lowest cost wins. Fractional positions are rounded to the nearest whole floor for the distance.
+The lowest cost wins. Positions stay fractional in every comparison; only the distance is rounded, to the nearest whole floor, before `travel_ms`.
 
 ## Decisions made with the owner
 
