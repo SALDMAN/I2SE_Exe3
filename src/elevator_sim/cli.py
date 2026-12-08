@@ -20,6 +20,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--config", help="JSON file overriding the default parameters")
     p.add_argument("--out", help="result CSV path (default: results.csv headless, a new file per GUI run)")
     p.add_argument("--duration-s", type=float, help="run length in seconds")
+    p.add_argument("--algorithm", help="allocation algorithm: round_robin (stupid) or smart")
     p.add_argument("--seed", type=int, help="random seed")
     p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 500)")
     return p
@@ -46,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.passengers is not None:
             check_passenger_count(args.passengers)
             cfg = replace(cfg, passenger_count=args.passengers)
+        if args.algorithm is not None:
+            cfg = replace(cfg, allocator_method=args.algorithm)
         create_allocator(cfg.allocator_method, cfg)  # fail early on an unknown method
         if args.headless:
             used = effective_delay_ms(cfg)

@@ -59,3 +59,14 @@ def test_headless_notes_a_shortened_delay(tmp_path, capsys):
 def test_headless_without_shortening_prints_no_note(tmp_path, capsys):
     assert main(["--headless", "--duration-s", "600", "--passengers", "0", "--out", str(tmp_path / "r.csv")]) == 0
     assert "delay shortened" not in capsys.readouterr().out
+
+
+def test_headless_algorithm_flag_runs_smart(tmp_path):
+    out = tmp_path / "r.csv"
+    assert main(["--headless", "--duration-s", "600", "--algorithm", "smart", "--out", str(out)]) == 0
+    assert out.read_text().startswith("id,call_time")
+
+
+def test_headless_unknown_algorithm_is_an_error(tmp_path, capsys):
+    assert main(["--headless", "--algorithm", "nope", "--out", str(tmp_path / "r.csv")]) == 2
+    assert "nope" in capsys.readouterr().err
