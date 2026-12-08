@@ -202,3 +202,12 @@ def test_run_gui_start_run_end_run_then_quit(tmp_path):
     post(pygame.K_RETURN)  # start screen: start
     run_gui(replace(default_config(), passenger_count=0), out_path=str(out), max_frames=3)
     assert out.read_text().startswith("id,call_time")
+
+
+def test_finish_shows_a_finishing_message_before_it_drains(tmp_path):
+    gui = Gui(CFG, str(tmp_path / "r.csv"))
+    seen = []
+    real = gui.engine.drain
+    gui.engine.drain = lambda: (seen.append(gui.finishing), real())[1]
+    gui.finish()
+    assert seen == [True]

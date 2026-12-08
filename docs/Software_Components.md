@@ -44,7 +44,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 | `SimulationConfig` | seed, floors, floor_height_m, elevator_count, max_speed_mps, acceleration_mps2, start_floor, open_ms, close_ms, min_dwell_ms, transfer_ms, calls_per_minute, duration_ms, speed, step_ms, allocator_method, elevator_capacity, passenger_count, moves, delay_ms, max_start_delay_ms |
 | `Call` | id, time_ms, src, dst, passenger_id, leg |
 | `Passenger` | id, floors (starts and ends at 0), delays_ms (delay before each move) |
-| `ElevatorSnapshot` | id, settle_floor, settle_in_ms, opening_in_ms, trip_from_floor, trip_elapsed_ms (see 3.3), floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting) |
+| `ElevatorSnapshot` | id, floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting); optional, last, with defaults: settle_floor, settle_in_ms, opening_in_ms, trip_from_floor, trip_elapsed_ms (see 3.3) |
 | `ServedCall` | call, elevator_id (the elevator that delivered the passenger), arrival_ms, waiting_ms |
 
 `ElevatorSnapshot` is read-only. An allocator receives snapshots, never the live elevator objects.

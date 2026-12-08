@@ -38,6 +38,7 @@ MAX_FIGURES = 8
 BUTTON = (60, 66, 82)
 BUTTON_RANDOM = (70, 120, 90)
 BUTTON_CANCEL = (120, 70, 70)
+NOTE = (230, 170, 70)
 
 
 class Gui:
@@ -56,6 +57,7 @@ class Gui:
         self.paused = False
         self.quit_requested = False  # the window was closed: leave the whole app
         self.end_requested = False  # the run is over: back to the start screen
+        self.finishing = False  # draining the rest of the run; the window shows a message
         self._row = AREA_H // cfg.floors
         self._col_w = max(20, min(56, (BUILD_W - LABEL_W - 170) // cfg.elevator_count))
 
@@ -129,6 +131,8 @@ class Gui:
 
     def finish(self) -> dict:
         """Serve the remaining calls (no waiting), write the CSV and return the run summary."""
+        self.finishing = True
+        self.draw()  # the drain below blocks, so say what is happening first
         try:
             self.engine.drain()
         finally:
@@ -192,6 +196,8 @@ class Gui:
                     [(mx, tip), (mx - 4, tip + 6 * -s.direction), (mx + 4, tip + 6 * -s.direction)],
                 )
         self._draw_panel()
+        if self.finishing:
+            self._text("Finishing the run...", (PANEL_X, 320), NOTE)
         pygame.display.flip()
 
     def floor_totals(self) -> dict[int, tuple[int, int]]:

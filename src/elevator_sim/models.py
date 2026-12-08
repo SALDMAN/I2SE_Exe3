@@ -33,7 +33,9 @@ class ElevatorSnapshot:
     capacity: int
     riders: tuple[Call, ...]
     queue: tuple[Call, ...]  # assigned calls still waiting on a floor
-    # Where and when the car next settles with its doors closed (None/0 on hand-built snapshots):
+    # Where and when the car next settles with its doors closed (None/0 on hand-built snapshots).
+    # While the doors are still opening, settle_in_ms is only the time until they finish opening
+    # (dwell and close are not known yet); use opening_in_ms there.
     settle_floor: int | None = None
     settle_in_ms: int = 0
     opening_in_ms: int | None = None  # set only while the doors are still opening

@@ -73,3 +73,12 @@ def test_headless_algorithm_flag_runs_smart(tmp_path, key):
 def test_headless_unknown_algorithm_is_an_error(tmp_path, capsys):
     assert main(["--headless", "--algorithm", "nope", "--out", str(tmp_path / "r.csv")]) == 2
     assert "nope" in capsys.readouterr().err
+
+
+def test_help_lists_every_algorithm_key(capsys):
+    import pytest as _pytest
+
+    with _pytest.raises(SystemExit):
+        main(["--help"])
+    out = capsys.readouterr().out
+    assert "smart_eta" in out and "round_robin" in out

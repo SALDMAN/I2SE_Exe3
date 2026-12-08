@@ -87,3 +87,23 @@ def test_nothing_to_do_gives_nothing():
     rec = Recorder()
     engine = SimulationEngine(CFG0, rec)
     assert CarReplay(CFG0).arrivals(engine.snapshots()[0], 0) == {}
+
+
+def test_replay_matches_the_engine_on_random_single_car_scenarios():
+    import random
+
+    for trial in range(50):
+        rng = random.Random(trial)
+        cfg = replace(CFG0, elevator_capacity=rng.randint(1, 5))
+        rec = Recorder()
+        engine = SimulationEngine(cfg, rec)
+        for _ in range(rng.randint(1, 12)):
+            engine.run_until(engine.now_ms + rng.randint(0, 12_000))
+            src, dst = rng.sample(range(cfg.floors), 2)
+            engine.add_call(src, dst)
+        call, snaps, now = rec.seen[-1]
+        predicted = CarReplay(cfg).arrivals(snaps[0], now, extra=call)
+        engine.drain()
+        actual = {s.call.id: s.arrival_ms for s in engine.served()}
+        assert predicted, trial
+        assert {i: actual[i] for i in predicted} == predicted, f"trial {trial}"

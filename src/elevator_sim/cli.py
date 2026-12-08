@@ -20,7 +20,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--config", help="JSON file overriding the default parameters")
     p.add_argument("--out", help="result CSV path (default: results.csv headless, a new file per GUI run)")
     p.add_argument("--duration-s", type=float, help="run length in seconds")
-    p.add_argument("--algorithm", help="allocation algorithm: round_robin (stupid) or smart")
+    p.add_argument("--algorithm", help="allocation algorithm: round_robin (stupid), smart_eta (smart v1) or smart (smart v2)")
     p.add_argument("--compare", action="store_true", help="run every algorithm over a grid and print a table (headless)")
     p.add_argument("--algorithms", help="with --compare: comma-separated algorithm keys (default: all)")
     p.add_argument("--seeds", help="with --compare: comma-separated seeds (default 42,7)")
