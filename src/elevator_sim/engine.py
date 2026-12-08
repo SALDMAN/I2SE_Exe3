@@ -5,7 +5,7 @@ from .allocation.base import Allocator
 from .building import Building
 from .config import SimulationConfig
 from .generator import CallGenerator
-from .metrics import MetricsCollector, passenger_mean_wait_ms
+from .metrics import MetricsCollector, passenger_mean_wait_ms, percentile_ms
 from .models import Call, ElevatorSnapshot, ServedCall
 from .motion import MotionModel
 from .schedule import Passenger, Population, generate_passengers
@@ -118,6 +118,7 @@ class SimulationEngine:
     def run_summary(self) -> dict:
         return {
             **self.metrics.summary(),
+            "p95_ms": percentile_ms([s.waiting_ms for s in self._served], 95),
             "passengers_finished": self.passengers_finished,
             "passenger_total": self.passenger_total,
             "passenger_mean_ms": passenger_mean_wait_ms(self._served, self.passenger_total),

@@ -79,3 +79,11 @@ def test_draws_with_and_without_results():
                "passenger_total": 3, "passenger_mean_ms": 2500}
     make(summary, "results_round_robin_x.csv").draw()
     make({**summary, "passenger_mean_ms": None, "passenger_total": 0}, "r.csv").draw()
+
+
+def test_results_panel_lists_the_95th_percentile():
+    summary = {"count": 5, "mean_ms": 1000, "max_ms": 4000, "p95_ms": 3500, "passengers_finished": 3,
+               "passenger_total": 3, "passenger_mean_ms": 2500}
+    ss = make(summary, "r.csv")
+    ss.draw()
+    assert any("95th" in line and "3.5" in line for line in ss.result_lines())

@@ -138,21 +138,29 @@ class StartScreen:
         self._draw_results()
         pygame.display.flip()
 
-    def _draw_results(self) -> None:
+    def result_lines(self) -> list[str]:
+        """The text of the last-run panel (empty without a previous run)."""
         s = self.last_summary
-        self._text("Last run", (RESULT_X, 46))
         if s is None:
-            self._text("No run yet.", (RESULT_X, 80), DIM, small=True)
-            return
+            return []
         mean = s["passenger_mean_ms"]
         lines = [
             "Average wait per passenger: " + ("n/a" if mean is None else f"{mean / 1000:.1f} s"),
             f"Mean wait per call: {s['mean_ms'] / 1000:.1f} s",
+            f"95th percentile wait: {s.get('p95_ms', 0) / 1000:.1f} s",
             f"Max wait: {s['max_ms'] / 1000:.1f} s",
             f"Calls served: {s['count']}",
             f"Passengers finished: {s['passengers_finished']}/{s['passenger_total']}",
         ]
         if self.last_csv:
             lines += ["Saved to:", self.last_csv]
+        return lines
+
+    def _draw_results(self) -> None:
+        self._text("Last run", (RESULT_X, 46))
+        lines = self.result_lines()
+        if not lines:
+            self._text("No run yet.", (RESULT_X, 80), DIM, small=True)
+            return
         for i, line in enumerate(lines):
             self._text(line, (RESULT_X, 80 + i * 30), TEXT if i == 0 else DIM, small=i > 0)
