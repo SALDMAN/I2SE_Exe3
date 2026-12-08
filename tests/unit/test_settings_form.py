@@ -17,7 +17,7 @@ def form(**values):
 
 def test_field_order_and_keys():
     assert [f.key for f in FIELDS] == [
-        "passengers", "moves", "delay_s", "floors", "day_s", "elevators", "capacity", "seed",
+        "passengers", "moves", "delay_s", "floors", "day_s", "elevators", "capacity", "speed_mps", "accel_mps2", "seed",
     ]
 
 
@@ -110,3 +110,21 @@ def test_reassign_toggle_builds_into_the_config():
     assert f.build().reassign is False
     f.reassign = True
     assert f.build().reassign is True
+
+
+def test_speed_and_acceleration_fields_build_into_the_config():
+    f = StartForm(default_config())
+    assert f.values["speed_mps"] == "2" and f.values["accel_mps2"] == "1"
+    f.set_value("speed_mps", "3.5")
+    f.set_value("accel_mps2", "0.5")
+    cfg = f.build()
+    assert (cfg.max_speed_mps, cfg.acceleration_mps2) == (3.5, 0.5)
+
+
+@pytest.mark.parametrize("key,bad", [("speed_mps", "0"), ("speed_mps", "11"), ("accel_mps2", "0"), ("accel_mps2", "x")])
+def test_speed_and_acceleration_are_validated_by_name(key, bad):
+    f = StartForm(default_config())
+    f.set_value(key, bad)
+    with pytest.raises(FormError) as e:
+        f.build()
+    assert {"speed_mps": "speed", "accel_mps2": "acceleration"}[key] in str(e.value).lower()

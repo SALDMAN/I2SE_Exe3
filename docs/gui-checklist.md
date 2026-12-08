@@ -29,6 +29,7 @@ Tick each item during the demo run.
 - [ ] A second run writes a new CSV and does not overwrite the first.
 - [ ] The "Park idle cars at the lobby" toggle flips on click; with it on, idle cars drive to floor 0 and a new call redirects a parking car.
 - [ ] The "Traffic" toggle switches between burst and rush hours; in rush hours the delay field says it is ignored, and calls come in morning, lunch and evening peaks.
+- [ ] "Top speed" and "Acceleration" fields take numbers above 0 up to 10; a bad value shows an error naming the field; a faster lift visibly arrives sooner.
 - [ ] The "Re-assign calls" toggle flips on click (it only matters for Smart v1 and v2, and makes long runs slower).
 - [ ] The last-run panel shows the 95th percentile wait.
 - [ ] While a run is wrapping up, the window says "Finishing the run...".

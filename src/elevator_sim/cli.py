@@ -29,6 +29,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--seeds", help="with --compare: comma-separated seeds (default 42,7)")
     p.add_argument("--passengers-list", help="with --compare: comma-separated passenger counts (default 50,100,200,300)")
     p.add_argument("--elevators-list", help="with --compare: comma-separated elevator counts (default: the config's)")
+    p.add_argument("--max-speed", type=float, help="elevator top speed in m/s (above 0)")
+    p.add_argument("--acceleration", type=float, help="elevator acceleration in m/s^2 (above 0)")
     p.add_argument("--seed", type=int, help="random seed")
     p.add_argument("--passengers", type=int, help="number of scheduled passengers (0, or 10 to 500)")
     return p
@@ -94,6 +96,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.parking not in ("none", "lobby"):
                 raise ValueError(f"--parking: expected none or lobby, got {args.parking!r}")
             cfg = replace(cfg, parking=args.parking)
+        for flag, value, field in (("--max-speed", args.max_speed, "max_speed_mps"), ("--acceleration", args.acceleration, "acceleration_mps2")):
+            if value is not None:
+                if not value > 0:
+                    raise ValueError(f"{flag}: must be above 0, got {value}")
+                cfg = replace(cfg, **{field: value})
         if args.seed is not None:
             cfg = replace(cfg, seed=args.seed)
         if args.passengers is not None:

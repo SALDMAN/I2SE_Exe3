@@ -31,6 +31,8 @@ FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("day_s", "Day length (s)", "num", 0, None, exclusive_min=True),
     FieldSpec("elevators", "Elevators", "int", 1, 10),
     FieldSpec("capacity", "Passengers per elevator", "int", 1, 20),
+    FieldSpec("speed_mps", "Top speed (m/s)", "num", 0, 10, exclusive_min=True),
+    FieldSpec("accel_mps2", "Acceleration (m/s²)", "num", 0, 10, exclusive_min=True),
     FieldSpec("seed", "Seed", "int", None, None),
 )
 
@@ -66,6 +68,8 @@ class StartForm:
             "day_s": _show(base.duration_ms / 1000),
             "elevators": str(base.elevator_count),
             "capacity": str(base.elevator_capacity),
+            "speed_mps": _show(base.max_speed_mps),
+            "accel_mps2": _show(base.acceleration_mps2),
             "seed": str(base.seed),
         }
 
@@ -91,6 +95,8 @@ class StartForm:
             duration_ms=round(parsed["day_s"] * 1000),
             elevator_count=int(parsed["elevators"]),
             elevator_capacity=int(parsed["capacity"]),
+            max_speed_mps=parsed["speed_mps"],
+            acceleration_mps2=parsed["accel_mps2"],
             seed=int(parsed["seed"]),
             allocator_method=self.algorithm,
             parking="lobby" if self.parking else "none",

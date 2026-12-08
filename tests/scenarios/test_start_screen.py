@@ -132,3 +132,12 @@ def test_toggles_stay_clear_of_the_results_column():
     ss = make()
     for rect in (ss.parking_rect(), ss.pattern_rect(), ss.reassign_rect()):
         assert rect.right <= 650
+
+
+def test_all_controls_fit_the_window_with_ten_fields():
+    ss = make()
+    ss.draw()
+    rects = list(ss.field_rects().values())
+    assert len(rects) == 10
+    assert ss.start_rect().bottom < 650
+    assert all(r.bottom < ss.parking_rect().top for r in rects)
