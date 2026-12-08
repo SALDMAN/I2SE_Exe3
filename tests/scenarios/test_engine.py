@@ -174,3 +174,13 @@ def test_run_summary_after_a_drained_passenger_run():
 
 def test_run_summary_has_no_passenger_mean_without_passengers():
     assert engine().run_summary()["passenger_mean_ms"] is None
+
+
+def test_run_summary_has_the_95th_percentile_of_call_waits():
+    from elevator_sim.metrics import percentile_ms
+
+    cfg = replace(CFG0, passenger_count=10, moves=2, delay_ms=60_000, duration_ms=600_000)
+    e = engine(cfg)
+    e.run_until(cfg.duration_ms)
+    e.drain()
+    assert e.run_summary()["p95_ms"] == percentile_ms([s.waiting_ms for s in e.served()], 95)

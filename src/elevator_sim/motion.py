@@ -41,6 +41,18 @@ class MotionModel:
         onset = total / 2 if d <= self._v**2 / self._a else total - self._v / self._a
         return math.floor(onset * 1000)
 
+    def first_brakable_stop(self, start: int, target: int, elapsed_ms: int) -> int | None:
+        """The first floor after `start` (toward `target`, short of it) the car can still stop at.
+
+        A floor qualifies while the trip has not yet reached the point where braking for it
+        would begin. None means the car has to go on to its target.
+        """
+        step = 1 if target > start else -1
+        for k in range(1, abs(target - start)):
+            if elapsed_ms <= self.brake_onset_ms(k):
+                return start + step * k
+        return None
+
     def dwell_ms(self, transfers: int) -> int:
         return max(self._min_dwell, transfers * self._transfer)
 

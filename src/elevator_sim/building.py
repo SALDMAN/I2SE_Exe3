@@ -25,6 +25,15 @@ class Building:
                 return
         raise ValueError(f"no elevator with id {elevator_id}")
 
+    def reassign(self, call_id: int, from_id: int, to_id: int, now_ms: int) -> bool:
+        old = next(e for e in self.elevators if e.id == from_id)
+        new = next(e for e in self.elevators if e.id == to_id)
+        call = old.release(call_id)
+        if call is None:
+            return False
+        new.adopt(call, now_ms)
+        return True
+
     def update(self, now_ms: int) -> list[ServedCall]:
         """Advance to now, handling elevator events in time order (ties: lowest id)."""
         served: list[ServedCall] = []

@@ -38,3 +38,14 @@ def test_passenger_with_no_served_call_lowers_the_mean():
     from elevator_sim.metrics import passenger_mean_wait_ms
 
     assert passenger_mean_wait_ms([call_served(0, 10_000)], 2) == 5_000
+
+
+def test_percentile_nearest_rank():
+    from elevator_sim.metrics import percentile_ms
+
+    assert percentile_ms([], 95) == 0
+    assert percentile_ms([5], 95) == 5
+    values = list(range(1, 21))
+    assert percentile_ms(values, 95) == 19
+    assert percentile_ms(values, 100) == 20
+    assert percentile_ms(list(reversed(values)), 50) == 10

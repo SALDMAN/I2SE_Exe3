@@ -1,6 +1,8 @@
 import json
 import time
 
+import pytest
+
 from elevator_sim.cli import main
 
 
@@ -59,3 +61,64 @@ def test_headless_notes_a_shortened_delay(tmp_path, capsys):
 def test_headless_without_shortening_prints_no_note(tmp_path, capsys):
     assert main(["--headless", "--duration-s", "600", "--passengers", "0", "--out", str(tmp_path / "r.csv")]) == 0
     assert "delay shortened" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("key", ["smart", "smart_eta"])
+def test_headless_algorithm_flag_runs_smart(tmp_path, key):
+    out = tmp_path / "r.csv"
+    assert main(["--headless", "--duration-s", "600", "--algorithm", key, "--out", str(out)]) == 0
+    assert out.read_text().startswith("id,call_time")
+
+
+def test_headless_unknown_algorithm_is_an_error(tmp_path, capsys):
+    assert main(["--headless", "--algorithm", "nope", "--out", str(tmp_path / "r.csv")]) == 2
+    assert "nope" in capsys.readouterr().err
+
+
+def test_help_lists_every_algorithm_key(capsys):
+    import pytest as _pytest
+
+    with _pytest.raises(SystemExit):
+        main(["--help"])
+    out = capsys.readouterr().out
+    assert "smart_eta" in out and "round_robin" in out
+
+
+def test_parking_flag_changes_the_run_and_is_validated(tmp_path, capsys):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    common = ["--headless", "--duration-s", "1200", "--passengers", "20", "--parking"]
+    assert main(common + ["none", "--out", str(a)]) == 0
+    assert main(common + ["lobby", "--out", str(b)]) == 0
+    assert a.read_text() != b.read_text()
+    capsys.readouterr()
+    assert main(["--headless", "--parking", "roof"]) == 2
+    assert "--parking" in capsys.readouterr().err
+
+
+def test_compare_accepts_parking(tmp_path):
+    argv = ["--compare", "--parking", "lobby", "--passengers-list", "10", "--seeds", "1", "--duration-s", "600"]
+    assert main(argv) == 0
+
+
+def test_pattern_flag_changes_the_run_and_is_validated(tmp_path, capsys):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    common = ["--headless", "--duration-s", "1800", "--passengers", "20", "--pattern"]
+    assert main(common + ["burst", "--out", str(a)]) == 0
+    assert main(common + ["rush", "--out", str(b)]) == 0
+    assert a.read_text() != b.read_text()
+    capsys.readouterr()
+    assert main(["--headless", "--pattern", "night"]) == 2
+    assert "--pattern" in capsys.readouterr().err
+
+
+def test_compare_accepts_pattern(tmp_path):
+    argv = ["--compare", "--pattern", "rush", "--passengers-list", "10", "--seeds", "1", "--duration-s", "600"]
+    assert main(argv) == 0
+
+
+def test_reassign_flag_changes_the_run(tmp_path):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    common = ["--headless", "--algorithm", "smart", "--duration-s", "1800", "--passengers", "40"]
+    assert main(common + ["--out", str(a)]) == 0
+    assert main(common + ["--reassign", "--out", str(b)]) == 0
+    assert a.read_text() != b.read_text()

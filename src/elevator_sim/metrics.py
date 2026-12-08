@@ -1,6 +1,8 @@
 """Running waiting-time statistics."""
 from __future__ import annotations
 
+import math
+
 from .models import ServedCall
 
 
@@ -26,3 +28,11 @@ def passenger_mean_wait_ms(served: list[ServedCall], scheduled_total: int) -> in
         return None
     total = sum(s.waiting_ms for s in served if s.call.passenger_id < scheduled_total)
     return (total + scheduled_total // 2) // scheduled_total
+
+
+def percentile_ms(values: list[int], q: float) -> int:
+    """Nearest-rank percentile: the smallest value with at least q% of the values at or below it."""
+    if not values:
+        return 0
+    rank = max(1, math.ceil(round(q * len(values) / 100, 9)))
+    return sorted(values)[rank - 1]

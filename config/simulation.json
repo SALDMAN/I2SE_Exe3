@@ -6,7 +6,8 @@
     "max_speed_mps": 2.0,
     "acceleration_mps2": 1.0,
     "start_floor": 0,
-    "capacity": 5
+    "capacity": 5,
+    "parking": "none"
   },
   "doors": {
     "open_s": 2.0,
@@ -19,8 +20,9 @@
     "count": 50,
     "moves": 4,
     "delay_s": 300,
-    "max_start_delay_s": 10
+    "max_start_delay_s": 10,
+    "pattern": "burst"
   },
   "run": { "duration_s": 3600, "speed": 1.0 },
-  "allocator": { "method": "round_robin" }
+  "allocator": { "method": "round_robin", "reassign": false }
 }

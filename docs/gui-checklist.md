@@ -22,8 +22,13 @@ Tick each item during the demo run.
 - [ ] Up and Down change the speed, between 0.5x and 20x.
 - [ ] Escape cancels the destination menu, and a second Escape ends the run and returns to the start screen.
 - [ ] Closing the window finishes every passenger's schedule, writes the CSV and leaves the app.
-- [ ] The start screen opens first, with the algorithm choice (Smart greyed out), all eight fields and a Start button.
+- [ ] The start screen opens first, with the algorithm choice (Stupid, Smart v1 and Smart v2 all selectable), all eight fields and a Start button.
 - [ ] A bad value (for example 9 passengers) shows a message naming the field and does not start the run.
 - [ ] A delay too long for the day shows "delay used: ..." next to the delay field.
 - [ ] A run ends by itself at the end of the day and returns to the start screen with the average wait per passenger, mean and max wait per call, calls served and the CSV name.
 - [ ] A second run writes a new CSV and does not overwrite the first.
+- [ ] The "Park idle cars at the lobby" toggle flips on click; with it on, idle cars drive to floor 0 and a new call redirects a parking car.
+- [ ] The "Traffic" toggle switches between burst and rush hours; in rush hours the delay field says it is ignored, and calls come in morning, lunch and evening peaks.
+- [ ] The "Re-assign calls" toggle flips on click (it only matters for Smart v1 and v2, and makes long runs slower).
+- [ ] The last-run panel shows the 95th percentile wait.
+- [ ] While a run is wrapping up, the window says "Finishing the run...".

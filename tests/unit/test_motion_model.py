@@ -39,3 +39,17 @@ def test_brake_onset_ms():
     assert m.brake_onset_ms(1) == 1732  # triangular: half the trip
     assert m.brake_onset_ms(2) == 3000  # trapezoid: trip time minus the 2 s braking ramp
     assert m.brake_onset_ms(8) == 12000
+
+
+def test_first_brakable_stop_up_and_down():
+    assert M.first_brakable_stop(0, 10, 0) == 1
+    assert M.first_brakable_stop(10, 0, 0) == 9
+
+
+def test_first_brakable_stop_moves_farther_as_the_trip_goes_on():
+    assert M.first_brakable_stop(0, 10, 5000) == 4
+
+
+def test_first_brakable_stop_is_none_once_braking_has_begun():
+    assert M.first_brakable_stop(0, 10, 14000) is None
+    assert M.first_brakable_stop(0, 1, 0) is None  # the only floor is the target itself

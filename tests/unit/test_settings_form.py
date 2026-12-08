@@ -56,9 +56,13 @@ def test_zero_delay_builds():
 
 
 def test_unavailable_algorithm_cannot_build():
-    f = StartForm(default_config(), algorithm="smart")
+    f = StartForm(default_config(), algorithm="nope")
     with pytest.raises(FormError):
         f.build()
+
+
+def test_smart_builds():
+    assert StartForm(default_config(), algorithm="smart").build().allocator_method == "smart"
 
 
 def test_typed_values_reach_the_config():
@@ -83,3 +87,26 @@ def test_tasks_per_schedule_has_an_upper_limit():
         form(moves="101").build()
     assert LABEL["moves"] in str(e.value)
     assert form(moves="100").build().moves == 100
+
+
+def test_parking_toggle_builds_into_the_config():
+    f = StartForm(default_config())
+    assert f.build().parking == default_config().parking
+    f.parking = True
+    assert f.build().parking == "lobby"
+    f.parking = False
+    assert f.build().parking == "none"
+
+
+def test_rush_toggle_builds_into_the_config():
+    f = StartForm(default_config())
+    assert f.build().pattern == "burst"
+    f.rush = True
+    assert f.build().pattern == "rush"
+
+
+def test_reassign_toggle_builds_into_the_config():
+    f = StartForm(default_config())
+    assert f.build().reassign is False
+    f.reassign = True
+    assert f.build().reassign is True

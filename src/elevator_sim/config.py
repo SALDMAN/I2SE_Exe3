@@ -37,6 +37,9 @@ class SimulationConfig:
     moves: int = 4
     delay_ms: int = 300_000
     max_start_delay_ms: int = 10000
+    reassign: bool = False  # waiting calls may be handed to another car as things change
+    pattern: str = "burst"  # "burst": everyone starts at once; "rush": morning, lunch and evening peaks
+    parking: str = "none"  # "none": an idle car stays put; "lobby": it drives to floor 0
 
 
 def default_config() -> SimulationConfig:
@@ -71,6 +74,7 @@ _SPEC = {
         "acceleration_mps2": ("acceleration_mps2", "num", 0.0001, None),
         "start_floor": ("start_floor", "int", 0, None),
         "capacity": ("elevator_capacity", "int", 1, None),
+        "parking": ("parking", "str", None, None),
     },
     "doors": {
         "open_s": ("open_ms", "num", 0, _to_ms),
@@ -88,8 +92,12 @@ _SPEC = {
         "moves": ("moves", "int", 2, None),
         "delay_s": ("delay_ms", "num", 0, _to_ms),
         "max_start_delay_s": ("max_start_delay_ms", "num", 0, _to_ms),
+        "pattern": ("pattern", "str", None, None),
     },
-    "allocator": {"method": ("allocator_method", "str", None, None)},
+    "allocator": {
+        "method": ("allocator_method", "str", None, None),
+        "reassign": ("reassign", "bool", None, None),
+    },
 }
 
 
@@ -98,6 +106,8 @@ def _check(name: str, value, kind: str, minimum):
         ok = isinstance(value, int) and not isinstance(value, bool)
     elif kind == "num":
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    elif kind == "bool":
+        ok = isinstance(value, bool)
     else:
         ok = isinstance(value, str)
     if not ok:
@@ -147,8 +157,8 @@ def effective_delay_ms(cfg: SimulationConfig) -> int:
     Sized for the worst case (largest start offset, every gap at the top of the jitter band) so no
     schedule's last planned call is later than 95% of the day.
     """
-    if cfg.passenger_count == 0:
-        return cfg.delay_ms  # no schedules, nothing to fit
+    if cfg.passenger_count == 0 or cfg.pattern == "rush":
+        return cfg.delay_ms  # no schedules, or call times do not depend on the delay
     limit = cfg.duration_ms * (100 - END_MARGIN_PERCENT) // 100
     if limit < cfg.max_start_delay_ms:
         raise ConfigError("run.duration_s: too short for the schedule start offset")
@@ -157,6 +167,10 @@ def effective_delay_ms(cfg: SimulationConfig) -> int:
 
 
 def validate_config(cfg: SimulationConfig) -> None:
+    if cfg.pattern not in ("burst", "rush"):
+        raise ConfigError(f"passengers.pattern: must be 'burst' or 'rush', got {cfg.pattern!r}")
+    if cfg.parking not in ("none", "lobby"):
+        raise ConfigError(f"elevators.parking: must be 'none' or 'lobby', got {cfg.parking!r}")
     check_passenger_count(cfg.passenger_count)
     if cfg.start_floor >= cfg.floors:
         raise ConfigError(

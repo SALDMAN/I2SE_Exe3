@@ -55,8 +55,20 @@ class StartScreen:
             for i, o in enumerate(algorithm_options())
         }
 
+    def parking_rect(self) -> pygame.Rect:
+        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 200, 30)
+
+    def delay_hint(self) -> str | None:
+        return "ignored in rush hours" if self.form.rush else None
+
+    def pattern_rect(self) -> pygame.Rect:
+        return pygame.Rect(FIELD_X + 210, FIELD_Y + len(FIELDS) * ROW_H + 6, 170, 30)
+
+    def reassign_rect(self) -> pygame.Rect:
+        return pygame.Rect(FIELD_X + 390, FIELD_Y + len(FIELDS) * ROW_H + 6, 180, 30)
+
     def start_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 50, 200, 44)
+        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 56, 200, 44)
 
     # -- input -------------------------------------------------------------
     def _focus(self, key: str | None) -> None:
@@ -82,7 +94,16 @@ class StartScreen:
                 if rect.collidepoint(event.pos):
                     self._focus(key)
                     return
-            if self.start_rect().collidepoint(event.pos):
+            if self.reassign_rect().collidepoint(event.pos):
+                self.form.reassign = not self.form.reassign
+                self._focus(None)
+            elif self.pattern_rect().collidepoint(event.pos):
+                self.form.rush = not self.form.rush
+                self._focus(None)
+            elif self.parking_rect().collidepoint(event.pos):
+                self.form.parking = not self.form.parking
+                self._focus(None)
+            elif self.start_rect().collidepoint(event.pos):
                 self._start()
             else:
                 self._focus(None)
@@ -125,9 +146,24 @@ class StartScreen:
             self._text(f.label, (FIELD_X, rect.y + 6))
             pygame.draw.rect(self.screen, BOX_FOCUS if f.key == self.focus else BOX, rect, border_radius=4)
             self._text(self.form.values[f.key], (rect.x + 8, rect.y + 6))
-        note = self.form.delay_note()
+        note = self.delay_hint() or self.form.delay_note()
         if note:
             self._text(note, (FIELD_X + LABEL_W + BOX_W + 14, self.field_rects()["delay_s"].y + 8), NOTE, small=True)
+        park = self.parking_rect()
+        pygame.draw.rect(self.screen, CHOSEN if self.form.parking else BUTTON, park, border_radius=4)
+        label = "Park at lobby: " + ("on" if self.form.parking else "off")
+        img = self._small.render(label, True, TEXT)
+        self.screen.blit(img, img.get_rect(center=park.center))
+        pat = self.pattern_rect()
+        pygame.draw.rect(self.screen, CHOSEN if self.form.rush else BUTTON, pat, border_radius=4)
+        label = "Traffic: " + ("rush hours" if self.form.rush else "burst")
+        img = self._small.render(label, True, TEXT)
+        self.screen.blit(img, img.get_rect(center=pat.center))
+        rea = self.reassign_rect()
+        pygame.draw.rect(self.screen, CHOSEN if self.form.reassign else BUTTON, rea, border_radius=4)
+        label = "Re-assign calls: " + ("on" if self.form.reassign else "off")
+        img = self._small.render(label, True, TEXT)
+        self.screen.blit(img, img.get_rect(center=rea.center))
         start = self.start_rect()
         pygame.draw.rect(self.screen, START, start, border_radius=6)
         img = self._font.render("Start", True, TEXT)
@@ -138,21 +174,29 @@ class StartScreen:
         self._draw_results()
         pygame.display.flip()
 
-    def _draw_results(self) -> None:
+    def result_lines(self) -> list[str]:
+        """The text of the last-run panel (empty without a previous run)."""
         s = self.last_summary
-        self._text("Last run", (RESULT_X, 46))
         if s is None:
-            self._text("No run yet.", (RESULT_X, 80), DIM, small=True)
-            return
+            return []
         mean = s["passenger_mean_ms"]
         lines = [
             "Average wait per passenger: " + ("n/a" if mean is None else f"{mean / 1000:.1f} s"),
             f"Mean wait per call: {s['mean_ms'] / 1000:.1f} s",
+            f"95th percentile wait: {s.get('p95_ms', 0) / 1000:.1f} s",
             f"Max wait: {s['max_ms'] / 1000:.1f} s",
             f"Calls served: {s['count']}",
             f"Passengers finished: {s['passengers_finished']}/{s['passenger_total']}",
         ]
         if self.last_csv:
             lines += ["Saved to:", self.last_csv]
+        return lines
+
+    def _draw_results(self) -> None:
+        self._text("Last run", (RESULT_X, 46))
+        lines = self.result_lines()
+        if not lines:
+            self._text("No run yet.", (RESULT_X, 80), DIM, small=True)
+            return
         for i, line in enumerate(lines):
             self._text(line, (RESULT_X, 80 + i * 30), TEXT if i == 0 else DIM, small=i > 0)

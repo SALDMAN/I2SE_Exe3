@@ -57,11 +57,12 @@ def test_start_with_a_bad_value_shows_the_error_and_does_not_start():
     ss.draw()
 
 
-def test_clicking_the_disabled_smart_changes_nothing():
+def test_clicking_an_algorithm_selects_it():
     ss = make()
     rects = ss.algorithm_rects()
-    click(ss, rects["smart"].center)
-    assert ss.form.algorithm == "round_robin"
+    for key in ("smart", "smart_eta"):
+        click(ss, rects[key].center)
+        assert ss.form.algorithm == key
     click(ss, rects["round_robin"].center)
     assert ss.form.algorithm == "round_robin"
 
@@ -78,3 +79,56 @@ def test_draws_with_and_without_results():
                "passenger_total": 3, "passenger_mean_ms": 2500}
     make(summary, "results_round_robin_x.csv").draw()
     make({**summary, "passenger_mean_ms": None, "passenger_total": 0}, "r.csv").draw()
+
+
+def test_results_panel_lists_the_95th_percentile():
+    summary = {"count": 5, "mean_ms": 1000, "max_ms": 4000, "p95_ms": 3500, "passengers_finished": 3,
+               "passenger_total": 3, "passenger_mean_ms": 2500}
+    ss = make(summary, "r.csv")
+    ss.draw()
+    assert any("95th" in line and "3.5" in line for line in ss.result_lines())
+
+
+def test_clicking_the_parking_toggle_flips_it():
+    ss = make()
+    before = ss.form.parking
+    click(ss, ss.parking_rect().center)
+    assert ss.form.parking is (not before)
+    click(ss, ss.parking_rect().center)
+    assert ss.form.parking is before
+    ss.draw()
+
+
+def test_clicking_the_traffic_toggle_flips_it():
+    ss = make()
+    assert ss.form.rush is False
+    click(ss, ss.pattern_rect().center)
+    assert ss.form.rush is True
+    ss.draw()
+    click(ss, ss.pattern_rect().center)
+    assert ss.form.rush is False
+    assert not ss.pattern_rect().colliderect(ss.parking_rect())
+
+
+def test_delay_field_notes_that_rush_hours_ignore_it():
+    ss = make()
+    assert ss.delay_hint() is None
+    ss.form.rush = True
+    assert "rush" in ss.delay_hint()
+    ss.draw()
+
+
+def test_clicking_the_reassign_toggle_flips_it():
+    ss = make()
+    assert ss.form.reassign is False
+    click(ss, ss.reassign_rect().center)
+    assert ss.form.reassign is True
+    ss.draw()
+    for other in (ss.parking_rect(), ss.pattern_rect()):
+        assert not ss.reassign_rect().colliderect(other)
+
+
+def test_toggles_stay_clear_of_the_results_column():
+    ss = make()
+    for rect in (ss.parking_rect(), ss.pattern_rect(), ss.reassign_rect()):
+        assert rect.right <= 650

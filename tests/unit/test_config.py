@@ -136,3 +136,49 @@ def test_no_passengers_means_no_schedule_to_fit():
     c = replace(default_config(), passenger_count=0, duration_ms=2000)
     assert effective_delay_ms(c) == c.delay_ms
     validate_config(c)
+
+
+def test_parking_defaults_to_none_and_accepts_lobby(tmp_path):
+    assert default_config().parking == "none"
+    assert load_config(write(tmp_path, {"elevators": {"parking": "lobby"}})).parking == "lobby"
+
+
+def test_parking_rejects_other_values(tmp_path):
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, {"elevators": {"parking": "roof"}}))
+    assert "elevators.parking" in str(e.value)
+
+
+def test_pattern_defaults_to_burst_and_accepts_rush(tmp_path):
+    assert default_config().pattern == "burst"
+    assert load_config(write(tmp_path, {"passengers": {"pattern": "rush"}})).pattern == "rush"
+
+
+def test_pattern_rejects_other_values(tmp_path):
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, {"passengers": {"pattern": "night"}}))
+    assert "passengers.pattern" in str(e.value)
+
+
+def test_reassign_flag(tmp_path):
+    assert load_config(write(tmp_path, {"allocator": {"reassign": True}})).reassign is True
+    with pytest.raises(ConfigError) as e:
+        load_config(write(tmp_path, {"allocator": {"reassign": "yes"}}))
+    assert "allocator.reassign" in str(e.value)
+
+
+def test_rush_days_are_not_rejected_for_the_burst_start_offset():
+    c = replace(default_config(), pattern="rush", duration_ms=5_000)
+    assert effective_delay_ms(c) == c.delay_ms
+    validate_config(c)
+
+
+def test_shipped_config_file_loads_and_lists_every_setting():
+    import pathlib
+
+    path = pathlib.Path(__file__).resolve().parents[2] / "config" / "simulation.json"
+    data = json.loads(path.read_text())
+    assert data["elevators"]["parking"] == "none"
+    assert data["passengers"]["pattern"] == "burst"
+    assert data["allocator"]["reassign"] is False
+    assert load_config(str(path)) == default_config()

@@ -5,12 +5,13 @@ from .allocation.base import Allocator
 from .building import Building
 from .config import SimulationConfig
 from .generator import CallGenerator
-from .metrics import MetricsCollector, passenger_mean_wait_ms
+from .metrics import MetricsCollector, passenger_mean_wait_ms, percentile_ms
 from .models import Call, ElevatorSnapshot, ServedCall
 from .motion import MotionModel
 from .schedule import Passenger, Population, generate_passengers
 
 _DRAIN_LIMIT_MS = 24 * 3600 * 1000
+REASSIGN_EVERY_MS = 5000  # how often waiting calls are reconsidered (when cfg.reassign)
 
 
 class SimulationEngine:
@@ -84,7 +85,16 @@ class SimulationEngine:
         for time_ms, source, pid, leg, src, dst in sorted(due):
             self._submit(time_ms, src, dst, pid if source == 1 else None, max(leg, 0))
         self._sync()
+        if self.cfg.reassign and self._now % REASSIGN_EVERY_MS == 0:
+            self._reassign()
         self._now += self.cfg.step_ms
+
+    def _reassign(self) -> None:
+        snapshots = self._building.snapshots()
+        owner = {c.id: s.id for s in snapshots for c in s.queue}
+        for call_id, to_id in self._allocator.reassign(snapshots, self._now):
+            if call_id in owner and owner[call_id] != to_id:
+                self._building.reassign(call_id, owner[call_id], to_id, self._now)
 
     def _sync(self) -> None:
         """Advance the elevators to now and record any calls they finished."""
@@ -118,6 +128,7 @@ class SimulationEngine:
     def run_summary(self) -> dict:
         return {
             **self.metrics.summary(),
+            "p95_ms": percentile_ms([s.waiting_ms for s in self._served], 95),
             "passengers_finished": self.passengers_finished,
             "passenger_total": self.passenger_total,
             "passenger_mean_ms": passenger_mean_wait_ms(self._served, self.passenger_total),
