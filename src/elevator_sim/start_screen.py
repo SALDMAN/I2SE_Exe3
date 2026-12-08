@@ -55,8 +55,11 @@ class StartScreen:
             for i, o in enumerate(algorithm_options())
         }
 
+    def parking_rect(self) -> pygame.Rect:
+        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 6, 320, 30)
+
     def start_rect(self) -> pygame.Rect:
-        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 50, 200, 44)
+        return pygame.Rect(FIELD_X, FIELD_Y + len(FIELDS) * ROW_H + 56, 200, 44)
 
     # -- input -------------------------------------------------------------
     def _focus(self, key: str | None) -> None:
@@ -82,7 +85,10 @@ class StartScreen:
                 if rect.collidepoint(event.pos):
                     self._focus(key)
                     return
-            if self.start_rect().collidepoint(event.pos):
+            if self.parking_rect().collidepoint(event.pos):
+                self.form.parking = not self.form.parking
+                self._focus(None)
+            elif self.start_rect().collidepoint(event.pos):
                 self._start()
             else:
                 self._focus(None)
@@ -128,6 +134,11 @@ class StartScreen:
         note = self.form.delay_note()
         if note:
             self._text(note, (FIELD_X + LABEL_W + BOX_W + 14, self.field_rects()["delay_s"].y + 8), NOTE, small=True)
+        park = self.parking_rect()
+        pygame.draw.rect(self.screen, CHOSEN if self.form.parking else BUTTON, park, border_radius=4)
+        label = "Park idle cars at the lobby: " + ("on" if self.form.parking else "off")
+        img = self._small.render(label, True, TEXT)
+        self.screen.blit(img, img.get_rect(center=park.center))
         start = self.start_rect()
         pygame.draw.rect(self.screen, START, start, border_radius=6)
         img = self._font.render("Start", True, TEXT)

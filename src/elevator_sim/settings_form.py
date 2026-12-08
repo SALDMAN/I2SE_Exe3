@@ -55,6 +55,7 @@ class StartForm:
     def __init__(self, base: SimulationConfig, algorithm: str = "round_robin") -> None:
         self.base = base
         self.algorithm = algorithm
+        self.parking = base.parking == "lobby"
         self.values: dict[str, str] = {
             "passengers": str(base.passenger_count),
             "moves": str(base.moves),
@@ -90,6 +91,7 @@ class StartForm:
             elevator_capacity=int(parsed["capacity"]),
             seed=int(parsed["seed"]),
             allocator_method=self.algorithm,
+            parking="lobby" if self.parking else "none",
         )
         try:
             validate_config(cfg)

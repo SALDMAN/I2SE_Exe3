@@ -87,3 +87,12 @@ def test_tasks_per_schedule_has_an_upper_limit():
         form(moves="101").build()
     assert LABEL["moves"] in str(e.value)
     assert form(moves="100").build().moves == 100
+
+
+def test_parking_toggle_builds_into_the_config():
+    f = StartForm(default_config())
+    assert f.build().parking == default_config().parking
+    f.parking = True
+    assert f.build().parking == "lobby"
+    f.parking = False
+    assert f.build().parking == "none"

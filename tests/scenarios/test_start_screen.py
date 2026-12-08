@@ -87,3 +87,13 @@ def test_results_panel_lists_the_95th_percentile():
     ss = make(summary, "r.csv")
     ss.draw()
     assert any("95th" in line and "3.5" in line for line in ss.result_lines())
+
+
+def test_clicking_the_parking_toggle_flips_it():
+    ss = make()
+    before = ss.form.parking
+    click(ss, ss.parking_rect().center)
+    assert ss.form.parking is (not before)
+    click(ss, ss.parking_rect().center)
+    assert ss.form.parking is before
+    ss.draw()

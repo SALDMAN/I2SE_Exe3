@@ -21,6 +21,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--out", help="result CSV path (default: results.csv headless, a new file per GUI run)")
     p.add_argument("--duration-s", type=float, help="run length in seconds")
     p.add_argument("--algorithm", help="allocation algorithm: round_robin (stupid), smart_eta (smart v1) or smart (smart v2)")
+    p.add_argument("--parking", help="idle cars: none (stay put) or lobby (drive to floor 0)")
     p.add_argument("--compare", action="store_true", help="run every algorithm over a grid and print a table (headless)")
     p.add_argument("--algorithms", help="with --compare: comma-separated algorithm keys (default: all)")
     p.add_argument("--seeds", help="with --compare: comma-separated seeds (default 42,7)")
@@ -78,6 +79,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg = load_config(args.config)
         if args.duration_s is not None:
             cfg = replace(cfg, duration_ms=math.floor(args.duration_s * 1000 + 0.5))
+        if args.parking is not None:
+            if args.parking not in ("none", "lobby"):
+                raise ValueError(f"--parking: expected none or lobby, got {args.parking!r}")
+            cfg = replace(cfg, parking=args.parking)
         if args.seed is not None:
             cfg = replace(cfg, seed=args.seed)
         if args.passengers is not None:
