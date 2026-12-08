@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from elevator_sim.config import default_config
+from elevator_sim.config import default_config, effective_delay_ms
 from elevator_sim.schedule import Passenger, Population, generate_passengers
 
 
@@ -11,8 +11,10 @@ def cfg(**kw):
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
-def test_schedules_are_valid(seed):
-    c = cfg(seed=seed, passenger_count=200)
+@pytest.mark.parametrize("extra", [{}, {"moves": 6, "delay_ms": 720_000}, {"delay_ms": 0}])
+def test_schedules_are_valid(seed, extra):
+    c = cfg(seed=seed, passenger_count=200, **extra)
+    d = effective_delay_ms(c)
     people = generate_passengers(c)
     assert len(people) == 200
     for p in people:
@@ -20,11 +22,16 @@ def test_schedules_are_valid(seed):
         assert all(a != b for a, b in zip(p.floors, p.floors[1:]))
         assert all(0 <= f < c.floors for f in p.floors)
         moves = len(p.floors) - 1
-        assert c.min_moves <= moves <= c.max_moves
+        assert moves == c.moves
         assert len(p.delays_ms) == moves
         assert 0 <= p.delays_ms[0] <= c.max_start_delay_ms
-        assert all(c.min_delay_ms <= d <= c.max_delay_ms for d in p.delays_ms[1:])
+        assert all(d * 95 // 100 <= g <= d * 105 // 100 for g in p.delays_ms[1:])
+        assert sum(p.delays_ms) <= c.duration_ms * 95 // 100
     assert [p.id for p in people] == list(range(200))
+
+
+def test_passengers_do_not_depend_on_the_algorithm():
+    assert generate_passengers(cfg()) == generate_passengers(cfg(allocator_method="smart"))
 
 
 def test_every_default_schedule_fits_in_the_default_day():
@@ -42,8 +49,8 @@ def test_different_seed_differs():
     assert generate_passengers(cfg(seed=7)) != generate_passengers(cfg(seed=8))
 
 
-def test_two_floor_building_gets_two_moves():
-    people = generate_passengers(cfg(floors=2, passenger_count=50))
+def test_two_floor_building_with_two_moves():
+    people = generate_passengers(cfg(floors=2, moves=2, passenger_count=50))
     assert all(p.floors == (0, 1, 0) for p in people)
 
 
@@ -70,3 +77,10 @@ def test_population_orders_by_time_then_id_and_ignores_unknown_ids():
     pop = Population([Passenger(1, (0, 2, 0), (0, 5)), Passenger(0, (0, 3, 0), (0, 5))])
     assert [d[1] for d in pop.due(0)] == [0, 1]
     pop.on_arrived(99, 0, 100)  # unknown id: no error
+
+
+def test_two_floors_with_more_than_two_moves_is_refused_not_hung():
+    from elevator_sim.config import ConfigError
+
+    with pytest.raises(ConfigError):
+        generate_passengers(cfg(floors=2, moves=3, passenger_count=5))

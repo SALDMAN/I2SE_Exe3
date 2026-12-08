@@ -22,7 +22,9 @@ A real-time simulation of elevators in a multi-story building, written in Python
 ## Features
 
 - Building with several elevators, moving with acceleration and door timing
-- 10 to 500 passengers with seeded random schedules over a one-hour day, plus click-to-add calls in the GUI
+- A start screen to choose the algorithm (stupid now, smart in phase 2) and set passengers, tasks per schedule, delay between moves, floors, day length, elevators, passengers per elevator and the seed
+- 10 to 500 passengers with seeded random schedules: every schedule has the same number of moves, one base delay between them (each gap varies by up to 5%), and ends at least 5% of the day before the day ends (delays are shortened to fit); plus click-to-add calls in the GUI
+- After each run the window returns to the start screen with the average waiting time per passenger
 - Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
 - Pluggable allocation algorithm behind one interface
 - pygame GUI showing waiting passengers (purple), resting passengers (blue), a passenger total per floor, riders and live waiting-time numbers
@@ -63,16 +65,16 @@ Needs Python 3.11 or later. On Windows use the `py` launcher.
 
 ```
 py -m pip install -r requirements.txt
-py -m elevator_sim                                   # GUI
+py -m elevator_sim                                   # GUI (start screen first)
 py -m elevator_sim --headless --duration-s 600 --out results.csv
 py -m pytest
 ```
 
-Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH`. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
+Run from the repository root. Options: `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
 
 With the default 4 elevators and 16 floors, a few hundred passengers overload the building and waiting times get very long. That is expected; it is the baseline under stress.
 
-GUI controls: click a floor, then choose a destination or "Random" to add a call. Space pauses, Up and Down change the speed (0.5x to 20x), Escape cancels the menu or quits. On exit the remaining calls are served and the result CSV is written.
+Start screen: pick the algorithm, click a field and type (Tab moves on, Enter starts, Esc quits). If tasks times delay will not fit 95% of the day, the delay is shortened and the screen shows "delay used". In a run: click a floor, then choose a destination or "Random" to add a call. Space pauses, Up and Down change the speed (0.5x to 20x), Escape cancels the menu, then ends the run. A run also ends at the end of the day; the remaining calls are served, the CSV is written and the start screen shows the results. Closing the window does the same and leaves the app.
 
 ## Team
 

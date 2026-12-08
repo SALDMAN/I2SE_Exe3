@@ -103,10 +103,8 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
   "traffic": { "calls_per_minute": 0.0 },
   "passengers": {
     "count": 50,
-    "min_moves": 2,
-    "max_moves": 6,
-    "min_delay_s": 60,
-    "max_delay_s": 600,
+    "moves": 4,
+    "delay_s": 300,
     "max_start_delay_s": 10
   },
   "run": { "duration_s": 3600, "speed": 1.0 },
@@ -114,7 +112,7 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
 }
 ```
 
-On load, seconds are converted once to integer milliseconds by rounding half up. `passengers.count` must be 0 or between 10 and 500. A building with 2 floors gets schedules of exactly 2 moves.
+On load, seconds are converted once to integer milliseconds by rounding half up. `passengers.count` must be 0 or between 10 and 500. `passengers.moves` (at least 2; the start screen allows 2 to 100) is the number of moves in every schedule; a building with 2 floors allows only 2. `passengers.delay_s` is the base delay between moves; each gap varies by up to 5% either side. Every schedule is planned to end at least 5% of the day before the day ends: if `moves` and `delay_s` do not fit, the delay is shortened (worst case, rounded down to whole milliseconds), and the start screen and headless run say so. A day too short for the start offset is rejected (unless there are no passengers).
 
 `run.duration_s` is the length of the day. When the day ends, passengers who are still part-way through their schedule finish it, and then the run is over.
 

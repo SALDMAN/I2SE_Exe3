@@ -5,7 +5,7 @@ from .allocation.base import Allocator
 from .building import Building
 from .config import SimulationConfig
 from .generator import CallGenerator
-from .metrics import MetricsCollector
+from .metrics import MetricsCollector, passenger_mean_wait_ms
 from .models import Call, ElevatorSnapshot, ServedCall
 from .motion import MotionModel
 from .schedule import Passenger, Population, generate_passengers
@@ -114,6 +114,14 @@ class SimulationEngine:
                 raise RuntimeError(
                     f"drain made no progress for {_DRAIN_LIMIT_MS // 1000} simulated seconds"
                 )
+
+    def run_summary(self) -> dict:
+        return {
+            **self.metrics.summary(),
+            "passengers_finished": self.passengers_finished,
+            "passenger_total": self.passenger_total,
+            "passenger_mean_ms": passenger_mean_wait_ms(self._served, self.passenger_total),
+        }
 
     def served(self) -> list[ServedCall]:
         return sorted(self._served, key=lambda s: s.call.id)

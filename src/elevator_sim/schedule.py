@@ -4,7 +4,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from .config import SimulationConfig
+from .config import DELAY_JITTER_PERCENT, ConfigError, SimulationConfig, effective_delay_ms
 
 
 @dataclass(frozen=True)
@@ -16,9 +16,13 @@ class Passenger:
 
 def generate_passengers(cfg: SimulationConfig) -> list[Passenger]:
     rng = random.Random(cfg.seed + 2)
+    if cfg.floors == 2 and cfg.moves > 2:
+        raise ConfigError("building.floors: 2 floors allow only passengers.moves = 2")
     people: list[Passenger] = []
+    delay = effective_delay_ms(cfg)
+    lo, hi = delay * (100 - DELAY_JITTER_PERCENT) // 100, delay * (100 + DELAY_JITTER_PERCENT) // 100
     for pid in range(cfg.passenger_count):
-        moves = 2 if cfg.floors == 2 else rng.randint(cfg.min_moves, cfg.max_moves)
+        moves = cfg.moves
         floors = [0]
         for _ in range(moves - 1):
             f = rng.randint(1, cfg.floors - 1)
@@ -27,7 +31,7 @@ def generate_passengers(cfg: SimulationConfig) -> list[Passenger]:
             floors.append(f)
         floors.append(0)
         delays = [rng.randint(0, cfg.max_start_delay_ms)]
-        delays += [rng.randint(cfg.min_delay_ms, cfg.max_delay_ms) for _ in range(moves - 1)]
+        delays += [rng.randint(lo, hi) for _ in range(moves - 1)]
         people.append(Passenger(pid, tuple(floors), tuple(delays)))
     return people
 

@@ -63,7 +63,7 @@ def test_no_elevator_over_capacity(capacity):
 
 
 def test_lobby_burst_finishes():
-    e = engine(passenger_count=500, elevator_count=1, floors=2)
+    e = engine(passenger_count=500, elevator_count=1, floors=2, moves=2)
     e.drain()
     assert e.passengers_finished == 500
     assert all(s.state == "idle" for s in e.snapshots())

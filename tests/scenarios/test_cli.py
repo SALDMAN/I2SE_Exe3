@@ -47,3 +47,15 @@ def test_one_hour_headless_under_30_seconds(tmp_path):
     start = time.perf_counter()
     assert main(["--headless", "--config", str(cfg), "--duration-s", "3600", "--out", str(tmp_path / "r.csv")]) == 0
     assert time.perf_counter() - start < 30
+
+
+def test_headless_notes_a_shortened_delay(tmp_path, capsys):
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({"passengers": {"moves": 6, "delay_s": 720, "count": 10}}))
+    assert main(["--headless", "--config", str(cfg), "--duration-s", "3600", "--out", str(tmp_path / "r.csv")]) == 0
+    assert "delay shortened" in capsys.readouterr().out
+
+
+def test_headless_without_shortening_prints_no_note(tmp_path, capsys):
+    assert main(["--headless", "--duration-s", "600", "--passengers", "0", "--out", str(tmp_path / "r.csv")]) == 0
+    assert "delay shortened" not in capsys.readouterr().out

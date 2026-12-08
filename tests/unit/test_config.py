@@ -1,8 +1,11 @@
 import json
+from dataclasses import replace
 
 import pytest
 
-from elevator_sim.config import ConfigError, default_config, load_config
+from elevator_sim.config import (
+    ConfigError, default_config, effective_delay_ms, load_config, validate_config,
+)
 
 
 def write(tmp_path, data):
@@ -68,8 +71,7 @@ def test_zero_calls_per_minute_is_allowed(tmp_path):
 def test_passenger_defaults():
     c = default_config()
     assert (c.elevator_capacity, c.passenger_count) == (5, 50)
-    assert (c.min_moves, c.max_moves) == (2, 6)
-    assert (c.min_delay_ms, c.max_delay_ms, c.max_start_delay_ms) == (60_000, 600_000, 10_000)
+    assert (c.moves, c.delay_ms, c.max_start_delay_ms) == (4, 300_000, 10_000)
 
 
 @pytest.mark.parametrize("count", [0, 10, 500])
@@ -83,8 +85,11 @@ def test_passenger_count_allowed_values(tmp_path, count):
         ({"passengers": {"count": 5}}, "passengers.count"),
         ({"passengers": {"count": 501}}, "passengers.count"),
         ({"elevators": {"capacity": 0}}, "elevators.capacity"),
-        ({"passengers": {"min_moves": 4, "max_moves": 3}}, "passengers.max_moves"),
-        ({"passengers": {"min_delay_s": 30, "max_delay_s": 10}}, "passengers.max_delay_s"),
+        ({"passengers": {"moves": 1}}, "passengers.moves"),
+        ({"passengers": {"delay_s": -1}}, "passengers.delay_s"),
+        ({"passengers": {"min_moves": 2}}, "passengers.min_moves"),
+        ({"passengers": {"max_delay_s": 10}}, "passengers.max_delay_s"),
+        ({"building": {"floors": 2}, "passengers": {"moves": 3}}, "building.floors"),
         ({"passengers": {"colour": 1}}, "passengers.colour"),
     ],
 )
@@ -97,3 +102,37 @@ def test_passenger_errors_name_the_field(tmp_path, data, field):
 def test_invalid_json_text_raises_config_error(tmp_path):
     with pytest.raises(ConfigError):
         load_config(write(tmp_path, "{not json"))
+
+
+def test_validate_config_two_floors_allow_only_two_moves():
+    base = replace(default_config(), floors=2)
+    validate_config(replace(base, moves=2))
+    with pytest.raises(ConfigError) as e:
+        validate_config(replace(base, moves=3))
+    assert "building.floors" in str(e.value)
+
+
+def test_effective_delay_unchanged_when_it_fits():
+    assert effective_delay_ms(default_config()) == 300_000
+
+
+def test_effective_delay_shrinks_to_fit_the_day():
+    c = replace(default_config(), moves=6, delay_ms=720_000)
+    d = effective_delay_ms(c)
+    assert d < 720_000
+    assert 10_000 + 5 * (d * 105 // 100) <= 3_420_000
+
+
+def test_day_too_short_for_the_start_offset_is_rejected():
+    with pytest.raises(ConfigError):
+        effective_delay_ms(replace(default_config(), duration_ms=10_000))
+
+
+def test_zero_delay_is_valid():
+    assert effective_delay_ms(replace(default_config(), delay_ms=0)) == 0
+
+
+def test_no_passengers_means_no_schedule_to_fit():
+    c = replace(default_config(), passenger_count=0, duration_ms=2000)
+    assert effective_delay_ms(c) == c.delay_ms
+    validate_config(c)

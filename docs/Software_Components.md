@@ -41,7 +41,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 
 | Class | Fields |
 | --- | --- |
-| `SimulationConfig` | seed, floors, floor_height_m, elevator_count, max_speed_mps, acceleration_mps2, start_floor, open_ms, close_ms, min_dwell_ms, transfer_ms, calls_per_minute, duration_ms, speed, step_ms, allocator_method, elevator_capacity, passenger_count, min_moves, max_moves, min_delay_ms, max_delay_ms, max_start_delay_ms |
+| `SimulationConfig` | seed, floors, floor_height_m, elevator_count, max_speed_mps, acceleration_mps2, start_floor, open_ms, close_ms, min_dwell_ms, transfer_ms, calls_per_minute, duration_ms, speed, step_ms, allocator_method, elevator_capacity, passenger_count, moves, delay_ms, max_start_delay_ms |
 | `Call` | id, time_ms, src, dst, passenger_id, leg |
 | `Passenger` | id, floors (starts and ends at 0), delays_ms (delay before each move) |
 | `ElevatorSnapshot` | id, floor, position (fractional floors), state (`idle`, `moving`, `doors`), doors_open, direction (+1, -1 or 0), capacity, riders (tuple of `Call`), queue (assigned calls still waiting) |
@@ -53,7 +53,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 
 | Class | Responsibility | Public methods |
 | --- | --- | --- |
-| `load_config` | Read and validate JSON, fill in defaults | `load_config(path) -> SimulationConfig`, `default_config()`, `check_passenger_count(n)` |
+| `load_config` | Read and validate JSON, fill in defaults | `load_config(path) -> SimulationConfig`, `default_config()`, `check_passenger_count(n)`, `validate_config(cfg)`, `effective_delay_ms(cfg)` (the delay after shrinking to fit 95% of the day) |
 | `generate_passengers` | Seeded random schedules | `generate_passengers(cfg) -> list[Passenger]` |
 | `Population` | Tracks each passenger's place in their schedule and when the next move is due | `due(now_ms)`, `on_arrived(passenger_id, leg, arrival_ms)`, `all_finished()`, `total`, `finished_count` |
 | `CallGenerator` | Optional seeded random one-off calls | `due(now_ms) -> list[(time_ms, src, dst)]`, `stop()` |
@@ -63,12 +63,16 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 | `Building` | Holds the elevators and the shared floors | `snapshots()`, `assign(id, call, now_ms)`, `update(now_ms)`, `all_idle()`, `waiting_counts()` |
 | `Allocator` (abstract) | Choose an elevator for a call | `allocate(call, snapshots, now_ms) -> int`, `reset()` |
 | `RoundRobinAllocator` | Phase 1 algorithm | inherits `allocate` |
-| `SimulationEngine` | Clock, event loop, call intake | `add_call(src, dst)`, `step()`, `run_until(end_ms)`, `drain()`, `served()`, `snapshots()`, `pending_count()`, `waiting_by_floor()`, `passenger_total`, `passengers_finished` |
+| `SimulationEngine` | Clock, event loop, call intake | `add_call(src, dst)`, `step()`, `run_until(end_ms)`, `drain()`, `served()`, `snapshots()`, `pending_count()`, `waiting_by_floor()`, `passenger_total`, `passengers_finished`, `run_summary()` (includes `passenger_mean_ms`) |
 | `MetricsCollector` | Statistics | `on_served(served_call)`, `summary() -> dict` |
 | `write_csv` | Result CSV | `write_csv(served_calls, path)` |
 | `Pacer` | Real-time pacing for the GUI | `advance(dt_s) -> steps`, `set_speed`, `set_paused` |
 | `CallPicker` | Click-to-add destination choice | `click_floor`, `choose`, `choose_random`, `cancel` |
-| `Gui` | Window, drawing, input | `handle_event`, `run_frame`, `finish`, `panel_lines`, `menu_buttons` |
+| `Gui` | The run view: window, drawing, input | `handle_event`, `run_frame`, `finish` (returns the run summary), `panel_lines`, `menu_buttons`, `end_requested`, `quit_requested` |
+| `StartScreen` | The start screen: algorithm choice, parameter fields, last results | `handle_event`, `draw`, `start_requested`, `quit_requested`, `error` |
+| `StartForm` | Typed text in, validated `SimulationConfig` out (no pygame) | `set_value`, `build() -> SimulationConfig`, `delay_note()`, `FIELDS`, `FormError` |
+| `run_gui` | Loop: start screen, run, start screen with results | `run_gui(cfg, out_path=None, max_frames=None)` |
+| `algorithm_options` | Algorithms offered on the start screen; smart is disabled until registered | `algorithm_options() -> list[AlgorithmOption]` |
 
 ### 2.3 Elevator behaviour (phase 1)
 
@@ -119,7 +123,7 @@ The snapshot carries each elevator's floor, position, direction, state, riders a
 - **Real-time pacing (GUI).** The GUI loop advances the engine so that the simulation clock follows the wall clock times the speed setting. If a frame takes long, the engine takes several steps to catch up. Rendering never changes results.
 - **Headless.** The runner calls `run_until(duration)` with no waiting, so a run finishes as fast as the machine allows.
 - **Call intake.** Each step the engine first brings the elevators up to date (arrivals decide which passenger moves are due), then submits the random calls and the passenger moves that are due, ordered by time, and gives each to the allocator once.
-- **End of run.** `drain()` stops the random generator and runs the engine until every elevator is idle and every passenger has finished their schedule, then the output writer writes the CSV. Closing the window does the same.
+- **End of run.** `drain()` stops the random generator and runs the engine until every elevator is idle and every passenger has finished their schedule, then the output writer writes the CSV. Closing the window, or pressing Escape in a run, does the same; the window then returns to the start screen (closing the window leaves the app). The run also ends by itself at the end of the day.
 
 ## 5. GUI
 
@@ -127,7 +131,7 @@ The snapshot carries each elevator's floor, position, direction, state, riders a
 - Elevator rectangles move smoothly between floors, show door state and direction, and show one dot per rider.
 - Waiting passengers are small purple dots on their floor, with a label for the destination and assigned elevator. Passengers resting between moves, and finished ones in the lobby, are blue dots. Each floor shows `N here`, the number of passengers on it (waiting plus resting; riders are counted in their cars).
 - A side panel shows the simulation clock, speed, passengers finished, calls served, calls pending, and mean and maximum waiting time.
-- Space pauses, Up and Down change the speed, Escape cancels or quits.
+- Space pauses, Up and Down change the speed, Escape cancels the destination menu and then ends the run. On the start screen, Escape quits.
 - Clicking a floor opens a small choice: pick a destination floor, or pick "random". This adds one one-off call at the current simulation time.
 
 ## 6. Testing strategy
