@@ -72,7 +72,7 @@ All internal times are integer milliseconds. Floors are integers starting at 0.
 | `StartScreen` | The start screen: algorithm choice, parameter fields, last results | `handle_event`, `draw`, `start_requested`, `quit_requested`, `error` |
 | `StartForm` | Typed text in, validated `SimulationConfig` out (no pygame) | `set_value`, `build() -> SimulationConfig`, `delay_note()`, `FIELDS`, `FormError` |
 | `run_gui` | Loop: start screen, run, start screen with results | `run_gui(cfg, out_path=None, max_frames=None)` |
-| `algorithm_options` | Algorithms offered on the start screen; smart is disabled until registered | `algorithm_options() -> list[AlgorithmOption]` |
+| `algorithm_options` | Algorithms offered on the start screen; an option is disabled when nothing is registered under its key | `algorithm_options() -> list[AlgorithmOption]` |
 
 ### 2.3 Elevator behaviour (phase 1)
 
@@ -112,7 +112,16 @@ allocate(call, elevators, now):
 
 The algorithm ignores distance, direction and load on purpose. It is the baseline that phase 2 has to beat.
 
-### 3.2 What phase 2 can use
+### 3.2 Smart, step 1: estimated arrival plus load (`EtaAllocator`)
+
+Registered as `smart`; `create_allocator(name, cfg)` passes the config because the estimate needs the motion model and door timings. For each elevator it estimates when the car would reach the call's floor, then adds 2 s for each passenger already assigned to it (`LOAD_PENALTY_MS`). The lowest cost wins; ties go to the lowest id.
+
+- If the car can pick up on its way (it is empty, or the floor is ahead, the passenger goes the same way and there is room), the estimate is the travel time to the floor plus the door time of each stop on the way.
+- Otherwise it must finish its sweep first: travel to the farthest stop ahead, then back to the floor, plus the door time of every stop on that path.
+
+It ignores the delay it causes to passengers already assigned; step 2 will count that.
+
+### 3.3 What phase 2 can use
 
 The snapshot carries each elevator's floor, position, direction, state, riders and waiting queue. A smarter allocator can estimate when each elevator would reach a passenger's floor and give the call to the elevator that costs the least. If it needs more information, the snapshot is extended; the engine does not change.
 
