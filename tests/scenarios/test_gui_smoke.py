@@ -211,3 +211,17 @@ def test_finish_shows_a_finishing_message_before_it_drains(tmp_path):
     gui.engine.drain = lambda: (seen.append(gui.finishing), real())[1]
     gui.finish()
     assert seen == [True]
+
+
+@pytest.mark.parametrize("cars", [10, 20, 30])
+def test_every_elevator_column_stays_inside_the_building_area(tmp_path, cars):
+    from elevator_sim.gui import BUILD_W, LABEL_W
+
+    pygame.init()
+    pygame.display.set_mode((1000, 720))
+    gui = Gui(replace(CFG, elevator_count=cars), str(tmp_path / "r.csv"))
+    label_x = LABEL_W + cars * gui._col_w + 14
+    assert label_x + 5 + 8 * 12 + 30 <= BUILD_W - 62  # figures and +N end before the 'N here' label
+    for _ in range(10):
+        gui.run_frame(0.5)
+    gui.draw()

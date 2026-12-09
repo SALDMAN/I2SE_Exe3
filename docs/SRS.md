@@ -58,7 +58,7 @@ Priority: Must is needed for acceptance in phase 1. Could is planned for phase 2
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-01 | Load all parameters from defaults in code, optionally overridden by a JSON file. Reject invalid values with a message that names the field. | Must |
-| FR-02 | Generate passenger schedules from a seed: 10 to 500 passengers (or 0 for none), 2 to 6 moves each, starting and ending at floor 0, with a first-move delay of 0 to 10 s and later delays of 1 to 10 minutes. The same seed and config give the same schedules. Consecutive floors differ. | Must |
+| FR-02 | Generate passenger schedules from a seed: 10 to 20000 passengers (or 0 for none), 2 to 6 moves each, starting and ending at floor 0, with a first-move delay of 0 to 10 s and later delays of 1 to 10 minutes. The same seed and config give the same schedules. Consecutive floors differ. | Must |
 | FR-03 | Let the user add a call by clicking a floor in the GUI. The user chooses the destination: a specific floor or a random one. | Must |
 | FR-04 | Simulate a multi-floor building with several elevators, including movement with acceleration, doors, boarding and leaving. | Must |
 | FR-05 | Run in real time: the simulation clock follows the wall clock multiplied by a speed setting (default 1x). | Must |
@@ -114,7 +114,7 @@ Floors are numbered 0 (lobby) to floors minus 1. Times are in seconds and distan
 }
 ```
 
-On load, seconds are converted once to integer milliseconds by rounding half up. `passengers.count` must be 0 or between 10 and 500. `passengers.moves` (at least 2; the start screen allows 2 to 100) is the number of moves in every schedule; a building with 2 floors allows only 2. `passengers.delay_s` is the base delay between moves; each gap varies by up to 5% either side. Every schedule is planned to end at least 5% of the day before the day ends: if `moves` and `delay_s` do not fit, the delay is shortened (worst case, rounded down to whole milliseconds), and the start screen and headless run say so. A day too short for the start offset is rejected (unless there are no passengers).
+On load, seconds are converted once to integer milliseconds by rounding half up. `passengers.count` must be 0 or between 10 and 20000. `passengers.moves` (at least 2; the start screen allows 2 to 100) is the number of moves in every schedule; a building with 2 floors allows only 2. `passengers.delay_s` is the base delay between moves; each gap varies by up to 5% either side. Every schedule is planned to end at least 5% of the day before the day ends: if `moves` and `delay_s` do not fit, the delay is shortened (worst case, rounded down to whole milliseconds), and the start screen and headless run say so. A day too short for the start offset is rejected (unless there are no passengers).
 
 `allocator.reassign` (boolean, default false): when true, every 5 s of simulated time the allocator may hand calls that have not been picked up yet to another elevator.
 
@@ -151,7 +151,7 @@ The numeric limits are proposed targets, to be confirmed by measurement.
 | NFR-04 | Maintainability | A new allocator is added by implementing one interface. The engine does not import any concrete allocator. |
 | NFR-05 | Portability | Runs on Windows with Python 3.11 or later. Linux and macOS should work but are not tested. |
 | NFR-06 | Separation | The engine does not depend on pygame, so tests and headless runs work without a display. |
-| NFR-07 | Scale | Supports at least 8 elevators, 64 floors and 500 passengers. |
+| NFR-07 | Scale | Supports up to 30 elevators, 64 floors and 20000 passengers (the start screen limits). Run time grows faster than linearly with passengers: 500 passengers run in under 30 seconds with every algorithm, 2000 passengers take about 15 seconds with Stupid and several minutes with Smart v2, so very large runs are slow. With more than about 15 elevators the live view draws plain bars without labels. |
 
 ## 6. Verification
 

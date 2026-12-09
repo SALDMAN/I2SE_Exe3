@@ -59,7 +59,7 @@ class Gui:
         self.end_requested = False  # the run is over: back to the start screen
         self.finishing = False  # draining the rest of the run; the window shows a message
         self._row = AREA_H // cfg.floors
-        self._col_w = max(20, min(56, (BUILD_W - LABEL_W - 170) // cfg.elevator_count))
+        self._col_w = max(10, min(56, (BUILD_W - LABEL_W - 210) // cfg.elevator_count))
 
     # -- input -----------------------------------------------------------
     def floor_click_pos(self, floor: int) -> tuple[int, int]:
@@ -175,7 +175,7 @@ class Gui:
             self._text(f"{n_wait + n_rest} here", (BUILD_W - 62, cy - 7), TEXT, small=True)
         for f, items in waiting.items():
             y = TOP + floor_row_top(f, cfg.floors, AREA_H)
-            if row >= 24:  # assignment labels only when the rows are tall enough to read
+            if row >= 24 and label_x + MAX_FIGURES * 12 + 34 + 70 <= BUILD_W - 62:  # labels only with room to read them
                 shown = items[:1] + ([f"+{len(items) - 1} more"] if len(items) > 1 else [])
                 for i, t in enumerate(shown):
                     self._text(t, (label_x + MAX_FIGURES * 12 + 34, y + 2 + i * 15), DIM, small=True)
@@ -183,7 +183,11 @@ class Gui:
             x = LABEL_W + s.id * self._col_w
             top = TOP + (cfg.floors - 1 - s.position) * row
             color = CAR_OPEN if s.doors_open else (CAR_CARRY if s.riders else CAR_CLOSED)
-            pygame.draw.rect(self.screen, color, (x + 3, top + 2, self._col_w - 6, row - 4), border_radius=4)
+            narrow = self._col_w < 28  # many elevators: colour only, no label, dots or arrow
+            pad = 1 if narrow else 3
+            pygame.draw.rect(self.screen, color, (x + pad, top + 2, self._col_w - 2 * pad, row - 4), border_radius=4)
+            if narrow:
+                continue
             if row >= 16:
                 self._text(f"E{s.id}", (x + 6, top + 3), BG, small=True)
             for i in range(len(s.riders)):  # one dot per rider, up to the capacity

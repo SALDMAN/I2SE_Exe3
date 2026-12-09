@@ -64,13 +64,15 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
    **Tried and dropped:** making Smart v2 aware of passengers that other cars have been given (a car boards anyone waiting at a floor where it stops). The mean wait on burst traffic got worse (738 to 862, against 781 for Stupid) and runs were up to 4 times slower, so it was not kept. The likely reason is that the cost counted the extra door time but not the benefit to the passenger who boarded earlier.
 
+   **Also tried, no gain (Smart v2, same 8 scenarios):** (1) a penalty for every new stop a call adds to a car, to group passengers by destination (0, 3, 8, 20 s: burst 738, 746, 743, 743; rush 554, 551, 562, 564); (2) weighting the new passenger's own journey against the delay to others (0.5, 1, 2, 4 times: burst 747, 738, 739, 748; rush 561, 554, 565, 562). The cost Smart v2 uses (weight 1, no stop penalty) was the best of these.
+
    Smart v2 is better in every scenario above, most at high load; v1 gains little and is slightly worse than Stupid when the building is overloaded. A 500-passenger smart v2 run takes about 17 s headless.
 
 ## Features
 
 - Building with several elevators, moving with acceleration and door timing
 - A start screen to choose the algorithm (Stupid = round robin, Smart v1, Smart v2) and set passengers, tasks per schedule, delay between moves, floors, day length, elevators, passengers per elevator and the seed
-- 10 to 500 passengers with seeded random schedules: every schedule has the same number of moves, one base delay between them (each gap varies by up to 5%), and ends at least 5% of the day before the day ends (delays are shortened to fit); plus click-to-add calls in the GUI
+- 10 to 20000 passengers with seeded random schedules: every schedule has the same number of moves, one base delay between them (each gap varies by up to 5%), and ends at least 5% of the day before the day ends (delays are shortened to fit); plus click-to-add calls in the GUI
 - After each run the window returns to the start screen with the average waiting time per passenger
 - Elevators carry up to 5 riders and pick up and drop off along their path; an idle elevator stays where it is
 - Pluggable allocation algorithm behind one interface
@@ -119,7 +121,7 @@ py -m elevator_sim --compare --passengers-list 100,200 --seeds 42   # all algori
 py -m pytest
 ```
 
-Run from the repository root. Compare mode (`--compare`, headless) runs every algorithm over seeds (`--seeds`), passenger counts (`--passengers-list`) and elevator counts (`--elevators-list`), prints one table with average wait per passenger, mean per call, 95th percentile, maximum, wall time and the gain over round robin, and writes it with `--out FILE.csv`; `--algorithms a,b` limits the algorithms. Options: `--reassign`, `--pattern burst|rush`, `--parking none|lobby`, `--algorithm KEY` (`round_robin`, `smart_eta` or `smart`), `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
+Run from the repository root. Compare mode (`--compare`, headless) runs every algorithm over seeds (`--seeds`), passenger counts (`--passengers-list`) and elevator counts (`--elevators-list`), prints one table with average wait per passenger, mean per call, 95th percentile, maximum, wall time and the gain over round robin, and writes it with `--out FILE.csv`; `--algorithms a,b` limits the algorithms. Options: `--max-speed M_PER_S`, `--acceleration M_PER_S2`, `--reassign`, `--pattern burst|rush`, `--parking none|lobby`, `--algorithm KEY` (`round_robin`, `smart_eta` or `smart`), `--config PATH` (JSON overriding the defaults in `config/simulation.json`), `--seed N`, `--duration-s N` (the length of the day, 3600 s by default), `--passengers N` (0, or 10 to 500; 50 by default), `--out PATH` (headless default `results.csv`; the GUI writes a new `results_<algorithm>_<time>.csv` per run unless given). Config keys `passengers.moves` and `passengers.delay_s` set the schedule. Passengers who are still part-way through their schedule when the day ends finish it before the run stops.
 
 With the default 4 elevators and 16 floors, a few hundred passengers overload the building and waiting times get very long. That is expected; it is the baseline under stress.
 
@@ -133,3 +135,7 @@ Start screen: pick the algorithm, click a field and type (Tab moves on, Enter st
 | Allocation algorithms | _to be filled in_ |
 | GUI | _to be filled in_ |
 | Testing and documentation | _to be filled in_ |
+
+**Elevator speed and acceleration** are settings (`elevators.max_speed_mps`, default 2, and `elevators.acceleration_mps2`, default 1, in the config file), editable on the start screen as "Top speed" and "Acceleration" (above 0, at most 10) and with `--max-speed` and `--acceleration`. The motion model, Smart v1's estimate and Smart v2's replay all read them, so every algorithm sees the same elevator.
+
+**Limits:** up to 20000 passengers and 30 elevators. Run time grows faster than linearly with the passenger count (4 elevators, 500 passengers: Stupid 2 s, Smart v2 16 s; 10 elevators, 2000 passengers: Stupid 15 s, Smart v2 about 400 s), so the largest runs are slow, especially with Smart v1 or v2. With many elevators the live view draws plain coloured bars without labels.

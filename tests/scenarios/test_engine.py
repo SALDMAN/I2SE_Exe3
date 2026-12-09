@@ -184,3 +184,14 @@ def test_run_summary_has_the_95th_percentile_of_call_waits():
     e.run_until(cfg.duration_ms)
     e.drain()
     assert e.run_summary()["p95_ms"] == percentile_ms([s.waiting_ms for s in e.served()], 95)
+
+
+def test_a_faster_lift_arrives_sooner():
+    def arrival(speed, accel):
+        e = engine(replace(CFG0, max_speed_mps=speed, acceleration_mps2=accel))
+        e.add_call(0, 10)
+        e.drain()
+        return e.served()[0].arrival_ms
+
+    slow, fast, snappy = arrival(1.0, 0.5), arrival(4.0, 2.0), arrival(2.0, 4.0)
+    assert fast < slow and snappy < arrival(2.0, 1.0)

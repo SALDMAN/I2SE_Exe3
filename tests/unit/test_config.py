@@ -74,7 +74,7 @@ def test_passenger_defaults():
     assert (c.moves, c.delay_ms, c.max_start_delay_ms) == (4, 300_000, 10_000)
 
 
-@pytest.mark.parametrize("count", [0, 10, 500])
+@pytest.mark.parametrize("count", [0, 10, 500, 20000])
 def test_passenger_count_allowed_values(tmp_path, count):
     assert load_config(write(tmp_path, {"passengers": {"count": count}})).passenger_count == count
 
@@ -83,7 +83,7 @@ def test_passenger_count_allowed_values(tmp_path, count):
     "data,field",
     [
         ({"passengers": {"count": 5}}, "passengers.count"),
-        ({"passengers": {"count": 501}}, "passengers.count"),
+        ({"passengers": {"count": 20001}}, "passengers.count"),
         ({"elevators": {"capacity": 0}}, "elevators.capacity"),
         ({"passengers": {"moves": 1}}, "passengers.moves"),
         ({"passengers": {"delay_s": -1}}, "passengers.delay_s"),

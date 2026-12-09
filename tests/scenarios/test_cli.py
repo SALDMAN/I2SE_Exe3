@@ -122,3 +122,24 @@ def test_reassign_flag_changes_the_run(tmp_path):
     assert main(common + ["--out", str(a)]) == 0
     assert main(common + ["--reassign", "--out", str(b)]) == 0
     assert a.read_text() != b.read_text()
+
+
+def test_speed_and_acceleration_flags_change_the_run_and_are_validated(tmp_path, capsys):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    common = ["--headless", "--duration-s", "1200", "--passengers", "20"]
+    assert main(common + ["--out", str(a)]) == 0
+    assert main(common + ["--max-speed", "4", "--acceleration", "2", "--out", str(b)]) == 0
+    assert a.read_text() != b.read_text()
+    capsys.readouterr()
+    for flag in ("--max-speed", "--acceleration"):
+        assert main(["--headless", flag, "0"]) == 2
+        assert flag in capsys.readouterr().err
+
+
+def test_passengers_flag_accepts_20000_and_rejects_more(capsys):
+    from elevator_sim.config import check_passenger_count, ConfigError
+    import pytest
+
+    check_passenger_count(20000)
+    with pytest.raises(ConfigError):
+        check_passenger_count(20001)
