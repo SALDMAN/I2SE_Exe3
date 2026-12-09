@@ -64,6 +64,8 @@ A real-time simulation of elevators in a multi-story building, written in Python
 
    **Tried and dropped:** making Smart v2 aware of passengers that other cars have been given (a car boards anyone waiting at a floor where it stops). The mean wait on burst traffic got worse (738 to 862, against 781 for Stupid) and runs were up to 4 times slower, so it was not kept. The likely reason is that the cost counted the extra door time but not the benefit to the passenger who boarded earlier.
 
+   **Also tried, no gain (Smart v2, same 8 scenarios):** (1) a penalty for every new stop a call adds to a car, to group passengers by destination (0, 3, 8, 20 s: burst 738, 746, 743, 743; rush 554, 551, 562, 564); (2) weighting the new passenger's own journey against the delay to others (0.5, 1, 2, 4 times: burst 747, 738, 739, 748; rush 561, 554, 565, 562). The cost Smart v2 uses (weight 1, no stop penalty) was the best of these.
+
    Smart v2 is better in every scenario above, most at high load; v1 gains little and is slightly worse than Stupid when the building is overloaded. A 500-passenger smart v2 run takes about 17 s headless.
 
 ## Features
